@@ -3073,8 +3073,7 @@ Centered text
 - Lines, rays and segments use the first two points provided.
 - Angles use the first three points provided.
 - Polygons require at least three points.
-- A line or ray cannot be drawn using two identical points.
-                """)),
+- A line or ray cannot be drawn using two identical points.""")),
 
             ("themes", "Themes",
                 _p("All themes are defined through CSS files. Select a theme and the light "
