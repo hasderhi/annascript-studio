@@ -1873,14 +1873,14 @@ class RibbonMenu(QWidget):
             webbrowser.open(url)
 
         help_group.buttons["Report a Bug"].clicked.connect(lambda: open_url("https://tk-dev-software.com/support/"))
-        help_group.buttons["GitHub"].clicked.connect(lambda: open_url("https://github.com/hasderhi/annascript-studio"))
+        help_group.buttons["GitHub"].clicked.connect(lambda: open_url(f"https://github.com/{REPO_OWNER}/{REPO_NAME}"))
 
         about_group.buttons["About this Application"].clicked.connect(self.help_ops["show_about"])
         about_group.buttons["License"].clicked.connect(self.help_ops["show_license"])
         about_group.buttons["Reference && Manual"].clicked.connect(self.help_ops["show_symbol_ref"])
         about_group.buttons["Developer Website"].clicked.connect(lambda: open_url("https://tk-dev-software.com"))
-        about_group.buttons["Developer GitHub"].clicked.connect(lambda: open_url("https://github.com/hasderhi/"))
-        about_group.buttons["Latest Release"].clicked.connect(lambda: open_url("https://github.com/hasderhi/annascript-studio/releases/latest"))
+        about_group.buttons["Developer GitHub"].clicked.connect(lambda: open_url(f"https://github.com/{REPO_OWNER}/"))
+        about_group.buttons["Latest Release"].clicked.connect(lambda: open_url(f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/latest"))
         return tab
     
 class SpellBlockData(QTextBlockUserData):
@@ -3520,7 +3520,7 @@ class MainWindow(QMainWindow):
                 <h3>Useful Resources</h3>
                 <ul>
                     <li>Visit the project page: <a href="https://tk-dev-software.com/annascript">tk-dev-software.com/annascript</a></li>
-                    <li>Read the setup guide: <a href="https://github.com/hasderhi/annascript-studio?tab=readme-ov-file">annaScript Studio README</a></li>
+                    <li>Read the setup guide: <a href="https://github.com/{REPO_OWNER}/{REPO_NAME}?tab=readme-ov-file">annaScript Studio README</a></li>
                     <li>Follow the developer: <a href="https://github.com/hasderhi">@hasderhi on GitHub</a></li>
                 </ul>
             </div>
@@ -3600,7 +3600,7 @@ class MainWindow(QMainWindow):
             msg_box.exec()
 
             if msg_box.clickedButton() == download_button:
-                webbrowser.open("https://github.com/hasderhi/annascript-studio/releases/latest")
+                webbrowser.open(f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/latest")
                 info("User chose to download update, opening browser and continuing with startup...")
         finally:
             splash_show()
@@ -4866,7 +4866,7 @@ class MainWindow(QMainWindow):
                 return lbl
 
             links_layout.addWidget(make_link("Website", "https://tk-dev-software.com"))
-            links_layout.addWidget(make_link("GitHub", "https://github.com/hasderhi"))
+            links_layout.addWidget(make_link("GitHub", f"https://github.com/{REPO_OWNER}"))
             card_layout.addLayout(links_layout)
 
             return card
