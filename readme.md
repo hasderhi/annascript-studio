@@ -351,6 +351,8 @@ Coordinate systems in *annaScript* support displaying points, vectors, geometric
 ::
 ```
 
+If you do not want to include a label for an object, enter "none" in the first cell.
+
 The `scale` and `title` parameters are optional:
 
 - `scale` determines the visible coordinate range and defaults to `20`.
