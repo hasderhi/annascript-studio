@@ -3017,6 +3017,7 @@ Centered text
                         ("polygon", "<code>x1,y1;x2,y2;...</code>", "Displays a polygon using the specified vertices."),
                         ("angle", "<code>x1,y1;x2,y2;x3,y3</code>", "Displays an angle defined by three points."),
                         ("function", "Mathematical expression", "Plots a mathematical function."),
+                        ("area", "Mathematical expression(s)", "Plots the area between a function and either the x-axis or another function.")
                     ], header=["Type", "Expression format", "Description"])
                     + _p("Coordinates are written as comma-separated pairs (<code>x,y</code>). "
                         "When an object requires multiple points, separate the points using semicolons "
@@ -3055,6 +3056,9 @@ Centered text
 |α|angle|1,0;0,0;0,1|
 |f|function|x**2|
 |g|function|2*x+1|domain=-5:5|
+|h|function|0.02x**3|
+|I|area|0.01x**3;0.02x**3|domain=0:100|
+|none|area|-0.3x**2+4|domain=-3.7:3.7|
 ::
                 """)
                     + _p("<b>Errors and limitations:</b>")

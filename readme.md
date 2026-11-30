@@ -376,6 +376,7 @@ Each object is declared on a separate line. Its name, type and expression are en
 | `polygon` | `x1,y1;x2,y2;...` | Displays a polygon using the specified vertices. |
 | `angle` | `x1,y1;x2,y2;x3,y3` | Displays an angle defined by three points. |
 | `function` | Mathematical expression | Plots a mathematical function. |
+| `area` | Mathematical expression(s) | Plots the area between a function and either the x-axis or another function. |
 
 Coordinates are written as comma-separated pairs (`x,y`). When an object requires multiple points, separate the points using semicolons (`;`).
 
@@ -403,6 +404,18 @@ The specified domain determines the interval over which the function is evaluate
 
 Multiple functions can be included in the same coordinate system. They are automatically assigned different colours.
 
+##### Areas
+
+Areas can be plotted either between a function and the x-axis or between two functions. An optional domain may be entered.
+
+```
+::coordinates
+|A|area|x**2|domain=0:2|
+|B|area|x;x**2|domain=0:1|
+|C|area|sin(x)|
+::
+```
+
 ##### Example
 
 The following example demonstrates the available object types:
@@ -421,6 +434,9 @@ The following example demonstrates the available object types:
 |α|angle|1,0;0,0;0,1|
 |f|function|x**2|
 |g|function|2*x+1|domain=-5:5|
+|h|function|0.02x**3|
+|I|area|0.01x**3;0.02x**3|domain=0:100|
+|none|area|-0.3x**2+4|domain=-3.7:3.7|
 ::
 ```
 

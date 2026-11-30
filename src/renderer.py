@@ -156,7 +156,10 @@ def render_coordinate_system(node: Macro) -> str:
             "ellipse": "#4682b4",
             "polygon": "#a0522d",
             "angle": "#222222",
+            "area": "#4363d8",
         }
+
+        area_elements = []
  
         for row in rows:
             name, typ, value = row[:3]
@@ -310,8 +313,11 @@ def render_coordinate_system(node: Macro) -> str:
                         <text class="figure-label" x="{map_x(x2)+5}" y="{map_y(y2)-5}" font-size="12">{name}</text>
                     ''')
                 else:
-                    samples_per_unit = 5
-                    x_vals = [domain_min + i/samples_per_unit for i in range(int((domain_max - domain_min)*samples_per_unit)+1)]
+                    a, b = max(domain_min, -half_range), min(domain_max, half_range)
+                    if a >= b:
+                        continue
+                    samples = max(2, int((b - a) * pixel_per_unit))
+                    x_vals = [a + (b - a) * i / samples for i in range(samples + 1)]
                     path_segments = [[]]
                     for x in x_vals:
                         try:
@@ -342,10 +348,55 @@ def render_coordinate_system(node: Macro) -> str:
                         last_x, last_y = seg[-1]
                     if last_x is not None:
                         elements.append(f'<text class="figure-label" x="{last_x + 5}" y="{last_y - 5}" font-size="12">{name}</text>')
- 
+            elif typ == "area":
+                parts = value.replace(" ", "").split(';')
+                upper = normalize_expr(parts[0])
+                lower = normalize_expr(parts[1]) if len(parts) > 1 else "0"
+                a, b = max(domain_min, -half_range), min(domain_max, half_range)
+                if a >= b:
+                    continue
+                steps = max(2, int((b - a) * pixel_per_unit))
+                segments = [[]]
+                for i in range(steps + 1):
+                    x = a + (b - a) * i / steps
+                    try:
+                        y1 = safe_eval(upper, x)
+                        y2 = safe_eval(lower, x)
+                    except SyntaxError:
+                        return '<div>Error rendering coordinate system, check syntax/expressions!</div>'
+                    except ExpressionError:
+                        return '<div>Error rendering coordinate system, disallowed character(s) in expression!</div>'
+                    except (ValueError, ZeroDivisionError, OverflowError):
+                        if segments[-1]:
+                            segments.append([])
+                        continue
+
+                    if not (math.isfinite(y1) and math.isfinite(y2)) or abs(y1) >= 1e6 or abs(y2) >= 1e6:
+                        if segments[-1]:
+                            segments.append([])
+                        continue
+
+                    segments[-1].append((x, y1, y2))
+
+                color = GEOMETRY_COLORS["area"]
+                label_done = False
+                for seg in segments:
+                    if len(seg) < 2:
+                        continue
+                    top = [f"{map_x(x)},{map_y(y1)}" for x, y1, y2 in seg]
+                    bottom = [f"{map_x(x)},{map_y(y2)}" for x, y1, y2 in reversed(seg)]
+                    area_elements.append(f'''
+                        <polygon points="{' '.join(top + bottom)}" fill="{color}" fill-opacity="0.25"
+                                 stroke="{color}" stroke-opacity="0.6" stroke-width="1"/>
+                    ''')
+                    if not label_done:
+                        mx, my1, my2 = seg[len(seg) // 2]
+                        area_elements.append(f'<text class="figure-label" x="{map_x(mx)}" y="{map_y((my1 + my2) / 2)}" font-size="12" text-anchor="middle">{name}</text>')
+                        label_done = True
+
         svg = f'''
         <svg width="{size}" height="{size}" viewBox="0 0 {size} {size}">
-            {''.join(elements)}
+            {''.join(elements[:3])}{''.join(area_elements)}{''.join(elements[3:])}
         </svg>
         '''
  
