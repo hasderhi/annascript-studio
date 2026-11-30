@@ -304,8 +304,8 @@ td {
 
 .overline {
     display: inline-block;
-    border-top: 1.5px solid;
-    line-height: 1.1;
+    border-top: 1px solid;
+    line-height: 1.2;
     margin-top: 0.2em;
     padding-top: 0px;
     vertical-align: bottom;
