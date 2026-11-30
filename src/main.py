@@ -2997,6 +2997,7 @@ Centered text
 |name|type|expression|
 ::
                 """)
+                    + _p("""If you do not want to include a label for an object, enter "none" in the first cell.""")
                     + _p("The <code>scale</code> and <code>title</code> parameters are optional. "
                         "<code>scale</code> determines the visible coordinate range and defaults to "
                         "<code>20</code>. The same scale is used for both axes. Values equal to or "
