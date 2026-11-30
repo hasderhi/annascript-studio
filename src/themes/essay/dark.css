@@ -390,13 +390,14 @@ td {
 .vec {
     display: inline-block;
     position: relative;
-    padding-right: 0.25em;
 }
 
 .vec .arrow {
     position: absolute;
-    top: -0.65em;
+    top: -0.75em;
     left: 0;
+    right: 0;
+    text-align: center;
     font-size: 0.8em;
     pointer-events: none;
 }
