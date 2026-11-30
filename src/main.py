@@ -417,6 +417,14 @@ def splash_status(text: str):
     if _splash is not None and _splash.isVisible():
         _splash.set_status(text)
 
+def splash_hide():
+    if _splash is not None:
+        _splash.hide()
+
+def splash_show():
+    if _splash is not None:
+        _splash.show()
+
 def splash_close():
     global _splash
     if _splash is not None:
@@ -3525,73 +3533,77 @@ class MainWindow(QMainWindow):
 
     def show_update_dialog(self, LATEST_VERSION):
         info("Notifying user...")
-        msg_box = QMessageBox(self)
+        splash_hide()
+        try:
+            msg_box = QMessageBox(self)
 
-        pixmap = QPixmap(resource_path("res/annascriptstudio.png"))
-        if not pixmap.isNull():
-            scaled_pixmap = pixmap.scaled(
-                64, 64, 
-                Qt.AspectRatioMode.KeepAspectRatio, 
-                Qt.TransformationMode.SmoothTransformation
-            )
-            msg_box.setIconPixmap(scaled_pixmap)
+            pixmap = QPixmap(resource_path("res/annascriptstudio.png"))
+            if not pixmap.isNull():
+                scaled_pixmap = pixmap.scaled(
+                    64, 64, 
+                    Qt.AspectRatioMode.KeepAspectRatio, 
+                    Qt.TransformationMode.SmoothTransformation
+                )
+                msg_box.setIconPixmap(scaled_pixmap)
+                
+            msg_box.setWindowIcon(QIcon(resource_path("res/annascriptstudio.png")))
+            msg_box.setWindowTitle("Update Available")
+            msg_box.setText(f"A new version ({LATEST_VERSION}) is available!")
+            msg_box.setInformativeText("Would you like to go to the download page?")
             
-        msg_box.setWindowIcon(QIcon(resource_path("res/annascriptstudio.png")))
-        msg_box.setWindowTitle("Update Available")
-        msg_box.setText(f"A new version ({LATEST_VERSION}) is available!")
-        msg_box.setInformativeText("Would you like to go to the download page?")
-        
-        msg_box.setStyleSheet("""
-            QMessageBox {
-                background-color: #1E1E1E;
-            }
-            QLabel {
-                color: #D4D4D4;
-                font-size: 13px;
-                background: transparent;
-            }
-            QLabel#qt_msgbox_label {
-                color: #FFFFFF;
-                font-weight: bold;
-                font-size: 14px;
-            }
-            QPushButton {
-                background-color: #2D2D30;
-                color: #E0E0E0;
-                border: 1px solid #404040;
-                border-radius: 4px;
-                padding: 6px 16px;
-                font-size: 12px;
-                min-width: 75px;
-            }
-            QPushButton:hover {
-                background-color: #3E3E42;
-                border-color: #555555;
-                color: #FFFFFF;
-            }
-            QPushButton:default {
-                background-color:#8f0000;
-                border-color:#b83b3b;
-                color: #FFFFFF;
-            }
-            QPushButton:default:hover {
-                background-color:#b83b3b;
-                border-color:#b83b3b;
-            }
-            QPushButton:pressed {
-                background-color:#8f0000;
-                border-color:#8f0000;
-            }
-        """)
-        
-        download_button = msg_box.addButton("Download", QMessageBox.ButtonRole.AcceptRole)
-        dismiss_button = msg_box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
-        msg_box.setDefaultButton(download_button)
-        msg_box.exec()
+            msg_box.setStyleSheet("""
+                QMessageBox {
+                    background-color: #1E1E1E;
+                }
+                QLabel {
+                    color: #D4D4D4;
+                    font-size: 13px;
+                    background: transparent;
+                }
+                QLabel#qt_msgbox_label {
+                    color: #FFFFFF;
+                    font-weight: bold;
+                    font-size: 14px;
+                }
+                QPushButton {
+                    background-color: #2D2D30;
+                    color: #E0E0E0;
+                    border: 1px solid #404040;
+                    border-radius: 4px;
+                    padding: 6px 16px;
+                    font-size: 12px;
+                    min-width: 75px;
+                }
+                QPushButton:hover {
+                    background-color: #3E3E42;
+                    border-color: #555555;
+                    color: #FFFFFF;
+                }
+                QPushButton:default {
+                    background-color:#8f0000;
+                    border-color:#b83b3b;
+                    color: #FFFFFF;
+                }
+                QPushButton:default:hover {
+                    background-color:#b83b3b;
+                    border-color:#b83b3b;
+                }
+                QPushButton:pressed {
+                    background-color:#8f0000;
+                    border-color:#8f0000;
+                }
+            """)
+            
+            download_button = msg_box.addButton("Download", QMessageBox.ButtonRole.AcceptRole)
+            dismiss_button = msg_box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
+            msg_box.setDefaultButton(download_button)
+            msg_box.exec()
 
-        if msg_box.clickedButton() == download_button:
-            webbrowser.open("https://github.com/hasderhi/annascript-studio/releases/latest")
-            info("User chose to download update, opening browser and continuing with startup...")
+            if msg_box.clickedButton() == download_button:
+                webbrowser.open("https://github.com/hasderhi/annascript-studio/releases/latest")
+                info("User chose to download update, opening browser and continuing with startup...")
+        finally:
+            splash_show()
 
     def setup_shortcuts(self):
             QShortcut(QKeySequence("Ctrl+Return"), self, activated=self.compile_and_update_preview_manually)
