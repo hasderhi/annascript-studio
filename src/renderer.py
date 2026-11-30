@@ -166,6 +166,8 @@ def render_coordinate_system(node: Macro) -> str:
                 domain_min, domain_max = map(float, d.split(":"))
  
             name = html.escape(name)
+            if name == "none":
+                name = ""
  
             if typ == "point":
                 x, y = map(float, value.split(','))
