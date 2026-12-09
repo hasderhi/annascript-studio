@@ -298,6 +298,18 @@ Centered text
 
 These macros are equivalent to CSS classes, which makes it easy to add your own. Simply add a new class to your theme CSS file and use its name inside the macro definition.
 
+#### Table of Contents (TOCs)
+
+*annaScript* can automatically generate TOCs from the headings inside a document. Their syntax is as following:
+
+```annascript
+::toc depth=3 title="Outline"
+
+::
+```
+
+Both the `depth` and `title` parameters are optional. The TOC macro can be inserted wherever desired.
+
 #### Charts
 
 Charts in *annaScript* are also macros declared like mentioned above. Currently, there are two types of charts supported:

@@ -2969,6 +2969,16 @@ Centered text
                 + _p("Macros are equivalent to CSS classes. To add your own, add a class "
                      "to your theme's CSS file and use its name as the macro type.")),
 
+            ("tocs", "Table of Contents (TOCs)",
+                _p("<i>annaScript</i> can automatically generate TOCs from the headings inside a document. Their syntax is as following:") 
+                + _code("""
+::toc depth=3 title="Outline"
+
+::
+""")
+                + _p("Both the <code>depth</code> and <code>title</code> parameters are optional. The TOC macro can be inserted wherever desired.")
+            ),
+
             ("charts", "Charts",
                 _p("Charts are macros as well. Two types are supported: <b>pie</b> charts "
                    "(with legend) and <b>bar</b> charts (without legend). Set the type "
