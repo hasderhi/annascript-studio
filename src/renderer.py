@@ -41,6 +41,37 @@ def register_macro(name: str):
         return fn
     return deco
 
+@dataclass
+class RenderContext:
+    cursor_line: int | None = None
+    headings: list[tuple[int, str, str]] = field(default_factory=list)
+    heading_ids: dict[int, str] = field(default_factory=dict)
+    marker_used: bool = False
+
+
+def _slugify_heading(text: str, seen: dict[str, int]) -> str:
+    # 'slugify' is such a funny word to me
+    plain = re.sub(r"<[^>]+>", "", text)
+    slug = re.sub(r"[^\w\s-]", "", plain.lower()).strip()
+    slug = re.sub(r"[-\s]+", "-", slug) or "section"
+    count = seen.get(slug, 0) + 1
+    seen[slug] = count # excuse me, have you seen any slugs?
+    return slug if count == 1 else f"{slug}-{count}"
+
+
+def _collect_headings(nodes: list[Node], ctx: RenderContext, seen_slugs: dict[str, int] | None = None) -> None:
+    if seen_slugs is None:
+        seen_slugs = {}
+
+    for node in nodes:
+        if isinstance(node, Heading):
+            slug = _slugify_heading(node.text, seen_slugs)
+            ctx.headings.append((node.level, node.text, slug))
+            ctx.heading_ids[id(node)] = slug
+        elif isinstance(node, (UL, OL)):
+            _collect_headings(node.items, ctx, seen_slugs)
+        elif isinstance(node, ListItem):
+            _collect_headings(node.children, ctx, seen_slugs)
 
 @register_macro("note")
 def render_note(node: Macro) -> str:
@@ -60,6 +91,10 @@ def render_box(node: Macro) -> str:
     inner = parse_inline(node.content)
     return f'<div class="box {cls}">{title_html}<div class="box-content">{inner}</div></div>'
 
+@register_macro("toc")
+def render_toc(node: Macro) -> str:
+    # Fallback if render_toc is ever called directly without a Document context
+    return render_toc_with_context(node, RenderContext())
 
 @register_macro("coordinates")
 def render_coordinate_system(node: Macro) -> str:
@@ -483,6 +518,47 @@ def render_bar_chart(rows):
     except Exception as e:
         return f'<div>Error creating chart, check table data!</div>'
 
+
+def render_toc_with_context(node: Macro, ctx: RenderContext) -> str:
+    raw_depth = node.attrs.get("depth", "6")
+    try:
+        max_depth = max(1, min(6, int(raw_depth)))
+    except ValueError:
+        max_depth = 6
+
+    title = html.escape(node.attrs.get("title", "Table of Contents"))
+    items = [(lvl, txt, slug) for lvl, txt, slug in ctx.headings if lvl <= max_depth]
+
+    if not items:
+        return (
+            f'<nav class="toc">'
+            f'<div class="toc-title"><b>{title}</b></div>'
+            f'<p class="toc-empty">The document contains no headings.</p>'
+            f'</nav>'
+        )
+
+    parts = [f'<nav class="toc"><div class="toc-title">{title}</div><ul>']
+    prev_level = items[0][0]
+    first_item = True
+
+    for lvl, txt, slug in items:
+        if first_item:
+            first_item = False
+        elif lvl > prev_level:
+            parts.append("<ul>" * (lvl - prev_level))
+        elif lvl < prev_level:
+            parts.append("</li>" + ("</ul></li>" * (prev_level - lvl)))
+        else:
+            parts.append("</li>")
+
+        label = parse_inline(txt)
+        parts.append(f'<li><a href="#{html.escape(slug)}">{label}</a>')
+        prev_level = lvl
+
+    closing_levels = max(0, prev_level - items[0][0])
+    parts.append("</li>" + ("</ul></li>" * closing_levels) + "</ul></nav>")
+    return "".join(parts)
+
 def render_macro_generic(node: Macro) -> str:
     inner = parse_inline(node.content)
     return f'<div class="{html.escape(node.name)}">{inner}</div>'
@@ -549,7 +625,7 @@ def generate_page_number_css(meta):
         "}\n"
     )
 
-def render(node: Node, cursor_line=None) -> str:
+def _render_with_context(node: Node, ctx: RenderContext) -> str:
     if isinstance(node, Document):
         title = str(node.meta.get("title", ""))
         author = str(node.meta.get("author", ""))
@@ -558,15 +634,13 @@ def render(node: Node, cursor_line=None) -> str:
 
         style = str(node.meta.get("style", "default")).strip() or "default"
 
-        darkmode = str(node.meta.get("darkmode", "")).lower() in ("true", "1", "yes") # user feedback showed that not everyone agrees on "true"
+        darkmode = str(node.meta.get("darkmode", "")).lower() in ("true", "1", "yes")
         mode = "dark" if darkmode else "light"
 
         include_date = str(node.meta.get("include_date", "")).lower() in ("true", "1", "yes")
         date = datetime.datetime.now() if include_date else ""
 
-
         page_number_css = generate_page_number_css(node.meta)
-        ""
         stylesheet_path = f"themes/{html.escape(style)}/{mode}.css"
 
         head = (
@@ -600,43 +674,50 @@ def render(node: Node, cursor_line=None) -> str:
             '   </script>'
         )
 
-
-        body = "\n".join(render(ch, cursor_line) for ch in node.children)
+        _collect_headings(node.children, ctx)
+        body = "\n".join(_render_with_context(ch, ctx) for ch in node.children)
         return f"{head}\n  <body>\n{body}\n\n{js_auto_scroll}\n  </body>\n</html>"
 
-    global _marker_used
-    _marker_used = False
+    ctx.marker_used = False
+
+    def _local_marker(target_node: Node) -> str:
+        if ctx.marker_used or ctx.cursor_line is None:
+            return ""
+        if target_node.start_line <= ctx.cursor_line <= target_node.end_line:
+            ctx.marker_used = True
+            return '<div id="scroll-destination"></div>'
+        return ""
 
     if isinstance(node, Heading):
-        return marker_for(node, cursor_line) + f"<h{node.level}>{parse_inline(node.text)}</h{node.level}>"
+        heading_id = ctx.heading_ids.get(id(node))
+        id_attr = f' id="{html.escape(heading_id)}"' if heading_id else ""
+        return _local_marker(node) + f"<h{node.level}{id_attr}>{parse_inline(node.text)}</h{node.level}>"
 
     if isinstance(node, Paragraph):
         txt = " ".join(line.strip() for line in node.lines)
-        return marker_for(node, cursor_line) + f"<p>{parse_inline(txt)}</p>"
+        return _local_marker(node) + f"<p>{parse_inline(txt)}</p>"
 
     if isinstance(node, CodeBlock):
         highlighted = highlight_code(node.code, node.lang)
         lang_class = f" language-{html.escape(node.lang)}" if node.lang else ""
         if node.inline:
-            return marker_for(node, cursor_line) + (
+            return _local_marker(node) + (
                 f'<pre class="code-inline{lang_class}"><code>{highlighted}</code></pre>'
             )
-        return marker_for(node, cursor_line) + f'<pre class="code-block{lang_class}"><code>{highlighted}</code></pre>'
+        return _local_marker(node) + f'<pre class="code-block{lang_class}"><code>{highlighted}</code></pre>'
 
     if isinstance(node, ListItem):
         inner = parse_inline(node.text)
-        children_html = "".join(render(ch) for ch in node.children)
+        children_html = "".join(_render_with_context(ch, ctx) for ch in node.children)
         return f"<li>{inner}{children_html}</li>"
 
-
     if isinstance(node, UL):
-        items_html = "".join(render(item) for item in node.items)
-        return marker_for(node, cursor_line) + f"<ul>{items_html}</ul>"
+        items_html = "".join(_render_with_context(item, ctx) for item in node.items)
+        return _local_marker(node) + f"<ul>{items_html}</ul>"
 
     if isinstance(node, OL):
-        items_html = "".join(render(item) for item in node.items)
-        return marker_for(node, cursor_line) + f"<ol>{items_html}</ol>"
-
+        items_html = "".join(_render_with_context(item, ctx) for item in node.items)
+        return _local_marker(node) + f"<ol>{items_html}</ol>"
 
     if isinstance(node, Table):
         header_html = ""
@@ -648,39 +729,42 @@ def render(node: Node, cursor_line=None) -> str:
         else:
             body_rows = rows
         body_html = "<tbody>" + "".join("<tr>" + "".join(f"<td>{parse_inline(c)}</td>" for c in r) + "</tr>" for r in body_rows) + "</tbody>"
-        return marker_for(node, cursor_line) + f"<table>{header_html}{body_html}</table>"
+        return _local_marker(node) + f"<table>{header_html}{body_html}</table>"
 
     if isinstance(node, Macro):
+        if node.name == "toc":
+            return _local_marker(node) + render_toc_with_context(node, ctx)
         fn = _macro_registry.get(node.name, render_macro_generic)
-        return marker_for(node, cursor_line) + fn(node)
+        return _local_marker(node) + fn(node)
 
     if isinstance(node, Marker):
         escaped_name = html.escape(node.name)
         escaped_color = html.escape(node.color.lower())
-
         icon = "✕" if escaped_color == "fail" else "✓"
-
-        return marker_for(node, cursor_line) + (
+        return _local_marker(node) + (
             f'<span class="marker marker-{escaped_color}">'
             f'<span class="marker-icon">{icon}</span> '
             f'{escaped_name}'
             f'</span><br>'
         )
-    
+
     if isinstance(node, ToDo):
         checked_attr = "checked" if node.checked else ""
         completed_class = " completed" if node.checked else ""
         escaped_name = html.escape(node.name)
-
-        return marker_for(node, cursor_line) + (
+        return _local_marker(node) + (
             f'<label class="todo-item{completed_class}">'
             f'<input type="checkbox" class="todo-checkbox" {checked_attr}> '
             f'{escaped_name}'
-            f'</label><br>' # break so multiple boxes create a list
+            f'</label><br>'
         )
-    
+
     if isinstance(node, Comment):
         return ""
 
-    # fallback
     return ""
+
+
+def render(node: Node, cursor_line=None) -> str:
+    ctx = RenderContext(cursor_line=cursor_line)
+    return _render_with_context(node, ctx)

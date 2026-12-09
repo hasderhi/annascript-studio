@@ -144,12 +144,12 @@ pre code {
 }
 
 ul, ol {
-    margin: 1.2rem 0;
-    padding-left: 2.5rem;
+    margin: 0rem 0;
+    padding-left: 2rem;
 }
 
 li {
-    margin: 0.6rem 0;
+    margin: .3rem 0;
 }
 
 table {
