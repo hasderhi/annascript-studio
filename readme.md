@@ -1,3 +1,5 @@
+<img src="src/res/annascriptstudio.png" alt="Logo" width=60>
+
 # annaScript Studio
 
 ![Python](https://img.shields.io/badge/Python-3.13.2-blue)
