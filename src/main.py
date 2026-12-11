@@ -4875,6 +4875,7 @@ if __name__ == "__main__":
     }""")
 
     splash_status("Building interface...")
+    info("Building interface...")
     win = MainWindow()
 
     splash_status("Ready")
