@@ -15,6 +15,18 @@ if sys.platform == "linux":
     os.environ["QT_QUICK_BACKEND"] = "software"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
 
+if sys.platform == "win32":
+    if getattr(sys, "frozen", False):
+        # Executable = do nothing
+        pass
+    else:
+        try:
+            # what is needed to convince windows to show the actual app icon instead of the default python one...
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("annaScriptStudio.App")
+        except Exception:
+            pass
+
 from PySide6.QtCore import (
     Qt, QTimer, QUrl, QDir, QRegularExpression, QSize, QMarginsF,
     QCoreApplication, QEventLoop, QRectF
