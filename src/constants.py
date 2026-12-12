@@ -3,7 +3,7 @@ Constants go here
 """
 
 # Versions and stuff
-CURRENT_VERSION = "v1.3.2"
+CURRENT_VERSION = "v1.3.3"
 CURRENT_ANNASCRIPT_VERSION = "v1.2.3"
 
 # Repo owner (necessary for links and update detection)
