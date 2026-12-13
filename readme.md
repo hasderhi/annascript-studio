@@ -389,6 +389,7 @@ Each object is declared on a separate line. Its name, type and expression are en
 | `ellipse` | `cx,cy,rx,ry` | Displays an ellipse with centre `(cx,cy)` and radii `rx` and `ry`. |
 | `polygon` | `x1,y1;x2,y2;...` | Displays a polygon using the specified vertices. |
 | `angle` | `x1,y1;x2,y2;x3,y3` | Displays an angle defined by three points. |
+| `parabola` | Mathematical expression | Displays a parabola. |
 | `function` | Mathematical expression | Plots a mathematical function. |
 | `area` | Mathematical expression(s) | Plots the area between a function and either the x-axis or another function. |
 
@@ -418,6 +419,16 @@ The specified domain determines the interval over which the function is evaluate
 
 Multiple functions can be included in the same coordinate system. They are automatically assigned different colours.
 
+##### Parabolas
+
+Functions can be plotted by specifying an expression following this syntax:
+
+```annaScript
+y**2 = 2x
+```
+
+Obviously, instead of `2x`, any correct expression can be used instead. The (optional) specified domain determines the interval over which the function is evaluated.
+
 ##### Areas
 
 Areas can be plotted either between a function and the x-axis or between two functions. An optional domain may be entered.
@@ -446,6 +457,7 @@ The following example demonstrates the available object types:
 |e|ellipse|0,0,4,2|
 |P|polygon|-3,-2;0,3;3,-2|
 |α|angle|1,0;0,0;0,1|
+|p|parabola|y**2 = 2x|
 |f|function|x**2|
 |g|function|2*x+1|domain=-5:5|
 |h|function|0.02x**3|
