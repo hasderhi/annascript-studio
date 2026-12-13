@@ -22,6 +22,7 @@ SPELLCHECK_LANGUAGES = {
 
 SETTINGS = {
     "General": {
+        # still working on these
         # "author-name": (None, "Default author name", "text", None, ""),
         # "default-theme": (None, "Default theme", "dropdown", ["Accessible", "Cyberpunk", "Default", "Essay", "Essay-Pro", "Essay-Print", 
         #                                                       "Forest", "Notes", "Pastel", "Retro", "Solarized"], "Default"),
