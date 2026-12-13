@@ -192,6 +192,7 @@ def render_coordinate_system(node: Macro) -> str:
             "polygon": "#a0522d",
             "angle": "#222222",
             "area": "#4363d8",
+            "parabola": "#b8860b",
         }
 
         area_elements = []
@@ -327,6 +328,65 @@ def render_coordinate_system(node: Macro) -> str:
                           stroke="{color}" stroke-width="1.5" fill="none"/>
                     <text class="figure-label" x="{label_x}" y="{label_y}" font-size="12">{name} ({degrees:.1f}&#176;)</text>
                 ''')
+
+            elif typ == "parabola":
+                equation = re.match(r'^y(?:\*\*2|\^2|²)=(.+)$', value.replace(" ", ""))
+                if not equation:
+                    return '<div>Error rendering coordinate system, parabolas must look like y**2 = 9x!</div>'
+                rhs = normalize_expr(equation.group(1))
+                rhs = re.sub(r'(?<![\w.])(\d+(?:\.\d+)?)(?=[x(])', r'\1*', rhs)
+                a, b = max(domain_min, -half_range), min(domain_max, half_range)
+                if a >= b:
+                    continue
+
+                def root(x):
+                    try:
+                        v = safe_eval(rhs, x)
+                    except (ValueError, ZeroDivisionError, OverflowError):
+                        return None
+                    return math.sqrt(v) if 0 <= v < 1e12 else None
+
+                def edge(valid, invalid):
+                    for _ in range(50):
+                        mid = (valid + invalid) / 2
+                        if root(mid) is None:
+                            invalid = mid
+                        else:
+                            valid = mid
+                    return valid, root(valid)
+
+                samples = max(2, int((b - a) * pixel_per_unit * 4))
+                segments = [[]]
+                prev_x = prev_y = None
+                try:
+                    for i in range(samples + 1):
+                        x = a + (b - a) * i / samples
+                        y = root(x)
+                        if i and (y is None) != (prev_y is None):
+                            if y is None:
+                                segments[-1].append(edge(prev_x, x))
+                            else:
+                                segments.append([edge(x, prev_x)])
+                        if y is not None:
+                            segments[-1].append((x, y))
+                        prev_x, prev_y = x, y
+                except SyntaxError:
+                    return '<div>Error rendering coordinate system, check syntax/expressions!</div>'
+                except ExpressionError:
+                    return '<div>Error rendering coordinate system, disallowed character(s) in expression!</div>'
+
+                color = GEOMETRY_COLORS["parabola"]
+                visible = []
+                for seg in segments:
+                    if len(seg) < 2:
+                        continue
+                    for sign in (1, -1):
+                        path_d = "M " + " L ".join(f"{map_x(x)},{map_y(sign * y)}" for x, y in seg)
+                        elements.append(f'<path d="{path_d}" stroke="{color}" stroke-width="2" fill="none"/>')
+                    visible += [p for p in seg if p[1] <= half_range]
+                if visible:
+                    lx, ly = max(visible, key=lambda p: p[1])
+                    elements.append(f'<text class="figure-label" x="{map_x(lx) + 5}" y="{map_y(ly) - 5}" font-size="12">{name}</text>')
  
             elif typ == "function":
                 color = FUNC_COLORS[func_index % len(FUNC_COLORS)]
