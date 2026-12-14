@@ -136,12 +136,37 @@ def execute_path() -> str:
     return os.path.join(path)
 
 def open_file_or_dir(path):
+    path = os.fspath(path)
+
     if sys.platform == "win32":
         os.startfile(path)
     elif sys.platform == "darwin":
         subprocess.run(["open", path])
     else:
-        subprocess.run(["xdg-open", path])
+        env = os.environ.copy()
+
+        lp_key = "LD_LIBRARY_PATH"
+        lp_orig = env.get(lp_key + "_ORIG")
+
+        if lp_orig is not None:
+            env[lp_key] = lp_orig
+        else:
+            env.pop(lp_key, None)
+
+        qt_vars = (
+            "QT_PLUGIN_PATH",
+            "QT_QPA_PLATFORM_PLUGIN_PATH",
+            "QML2_IMPORT_PATH",
+            "QT_QPA_FONTDIR",
+        )
+
+        for var in qt_vars:
+            env.pop(var, None)
+
+        subprocess.Popen(
+            ["xdg-open", path],
+            env=env
+        )
 
 def get_latest_version(repo_owner, repo_name):
     headers = {
@@ -2927,7 +2952,7 @@ Centered text
                         ("ellipse", "<code>cx,cy,rx,ry</code>", "Displays an ellipse with centre <code>(cx,cy)</code> and radii <code>rx</code> and <code>ry</code>."),
                         ("polygon", "<code>x1,y1;x2,y2;...</code>", "Displays a polygon using the specified vertices."),
                         ("angle", "<code>x1,y1;x2,y2;x3,y3</code>", "Displays an angle defined by three points."),
-                        ("parabola", "Mathematical expression", "Displays a parabola.")
+                        ("parabola", "Mathematical expression", "Displays a parabola."),
                         ("function", "Mathematical expression", "Plots a mathematical function."),
                         ("area", "Mathematical expression(s)", "Plots the area between a function and either the x-axis or another function.")
                     ], header=["Type", "Expression format", "Description"])
