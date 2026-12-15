@@ -1,18 +1,43 @@
+import os
+import sys
 import time
 
-RED = "\033[0;31m"
-GREEN = "\033[0;32m"
-BLUE = "\033[0;34m"
-PURPLE = "\033[0;35m"
-YELLOW = "\033[1;33m"
-END = "\033[0m"
+def supports_color() -> bool:
+    if os.environ.get("NO_COLOR"):
+        return False
+    if os.environ.get("FORCE_COLOR") or os.environ.get("CLICOLOR_FORCE"):
+        return True
+    if not hasattr(sys.stdout, "isatty") or not sys.stdout.isatty():
+        return False
+    if os.environ.get("TERM") == "dumb":
+        return False
+    if sys.platform == "win32":
+        return (
+            "WT_SESSION" in os.environ
+            or "ANSICON" in os.environ
+            or os.environ.get("TERM_PROGRAM") == "vscode"
+        )
+    return True
 
-TITLE = f"{"\033[0;37m"}[aScript]{"\033[0m"}"
-DEBUG = f"{"\033[0;35m"}[DEBUG]{"\033[0m"}"
-SUCCESS = f"{"\033[0;32m"}[SUCCESS]{"\033[0m"}"
-INFO = f"{"\033[0;34m"}[INFO]{"\033[0m"}"
-WARNING = f"{"\033[1;33m"}[WARNING]{"\033[0m"}"
-ERROR = f"{"\033[0;31m"}[ERROR]{"\033[0m"}"
+COLOR = supports_color()
+
+def _c(code):
+    return code if COLOR else ""
+
+RED = _c("\033[0;31m")
+GREEN = _c("\033[0;32m")
+BLUE = _c("\033[0;34m")
+PURPLE = _c("\033[0;35m")
+YELLOW = _c("\033[1;33m")
+WHITE = _c("\033[0;37m")
+END = _c("\033[0m")
+
+TITLE = f"{WHITE}[aScript]{END}"
+DEBUG = f"{PURPLE}[DEBUG]{END}"
+SUCCESS = f"{GREEN}[SUCCESS]{END}"
+INFO = f"{BLUE}[INFO]{END}"
+WARNING = f"{YELLOW}[WARNING]{END}"
+ERROR = f"{RED}[ERROR]{END}"
 
 def get_timestamp():
     timestamp = time.ctime().split()
