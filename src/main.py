@@ -21,7 +21,6 @@ if sys.platform == "win32":
         pass
     else:
         try:
-            # what is needed to convince windows to show the actual app icon instead of the default python one...
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("annaScriptStudio.App")
         except Exception:
