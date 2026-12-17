@@ -52,6 +52,8 @@ If you want to use the Python version, simply follow these instructions:
 
 You can also build *annaScript Studio* for any other OS using PyInstaller. Make sure to enable dynamic linking in order to comply with the *PySide6* license.
 
+<!-- guide:start -->
+
 ### Spell Checking
 
 *annaScript Studio* has built-in spell checking available for the following languages:
@@ -64,7 +66,7 @@ You can also build *annaScript Studio* for any other OS using PyInstaller. Make 
 
 To use it, enable in the settings. When a word is unknown, it will be underlined with red dots.
 
-Right clicking the word reveils possible suggestions and the options to ignore the word or add it to the dictionary. The first option is temporary and only lasts for the session, the second one permanently writes the word into the user dictionary. This is useful for words like names, places or other correct phrases not recognized by the spell check.
+Right clicking the word reveals possible suggestions and the options to ignore the word or add it to the dictionary. The first option is temporary and only lasts for the session, the second one permanently writes the word into the user dictionary. This is useful for words like names, places or other correct phrases not recognized by the spell check.
 
 To access or modify the user dictionary, open `user.txt` in the application's configuration directory. Its location depends on your operating system.
 
@@ -421,7 +423,7 @@ Multiple functions can be included in the same coordinate system. They are autom
 
 ##### Parabolas
 
-Functions can be plotted by specifying an expression following this syntax:
+Parabolas can be plotted by specifying an expression following this syntax:
 
 ```annaScript
 y**2 = 2x
@@ -494,6 +496,8 @@ Tables are written using the separator ("|"). If there are dashes below the firs
 | Alice | 17  | A     |
 | Bob   | 16  | B     |
 ```
+
+<!-- guide:end -->
 
 ## Modifying and Developing with annaScript
 

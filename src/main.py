@@ -8,13 +8,13 @@ import tempfile
 import webbrowser
 import subprocess
 import datetime
+import markdown
 from pathlib import Path
 from typing import Any
 
 if sys.platform == "linux":
     os.environ["QT_QUICK_BACKEND"] = "software"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
-
 if sys.platform == "win32":
     if getattr(sys, "frozen", False):
         # Executable = do nothing
@@ -102,31 +102,22 @@ def user_data_path(*relative_path: str) -> str:
 # any constants that are defined on startup
 USER_DICTIONARY_PATH = user_data_path("dicts/user.txt")
 DEFAULT_PATH = f"{QDir.homePath()}/Documents"
+README_PATH = Path(resource_path("res/readme.md"))
 # needed to prevent the preview from opening web links internally
 WEB_DOMAIN_REGEX = re.compile(
     r'(?:^|/|//)([a-z0-9]+([\-.][a-z0-9]+)*\.[a-z]{2,})(?::[0-9]+)?(?:/.*)?$', 
     re.IGNORECASE
 )
 
+def load_guide():
+    readme = README_PATH.read_text(encoding="utf-8")
+    blocks = re.findall(r"<!-- guide:start -->(.*?)<!-- guide:end -->", readme, re.S)
+    return "\n\n".join(blocks)
+
 title(CURRENT_VERSION)
 website()
 
 # helpers
-def _p(html):
-    return f"<p>{html}</p>"
-
-def _code(src):
-    return "<pre>" + html.escape(src.strip("\n"), quote=False) + "</pre>"
-
-def _table(rows, header=None):
-    out = '<table cellspacing="0" cellpadding="5" width="100%">'
-    if header:
-        out += "<tr>" + "".join(f'<th align="left">{h}</th>' for h in header) + "</tr>"
-    for first, *rest in rows:
-        out += f"<tr><td><code>{first}</code></td>"
-        out += "".join(f"<td>{c}</td>" for c in rest) + "</tr>"
-    return out + "</table>"
-
 def execute_path() -> str:
     if hasattr(sys, "_MEIPASS"):
         path = sys._MEIPASS
@@ -2547,19 +2538,30 @@ class FilterableTable(QTableWidget):
         menu.exec(self.viewport().mapToGlobal(pos))
 
 class GuideBrowser(QTextBrowser):
-    def __init__(self, sections):
+    def __init__(self, text):
         super().__init__()
         self.setOpenLinks(False)
         self.anchorClicked.connect(self._on_anchor)
         self.document().setDefaultStyleSheet(GUIDE_CSS)
-        self.setHtml(self._build(sections))
+        self.setHtml(self._build(text))
 
-    def _build(self, sections):
-        toc = " &nbsp;·&nbsp; ".join(f'<a href="#{a}">{t}</a>' for a, t, _ in sections)
-        parts = [f"<h1>annaScript Guide</h1><p>{toc}</p>"]
-        for anchor, title, body in sections:
-            parts.append(f'<a name="{anchor}"></a><h2>{title}</h2>{body}')
-        return "".join(parts)
+    def _build(self, text):
+        md = markdown.Markdown(extensions=["fenced_code", "tables", "toc"])
+        body = md.convert(text)
+        body = re.sub(r"<pre><code[^>]*>(.*?)\n?</code></pre>", r"<pre>\1</pre>", body, flags=re.S)
+        body = re.sub(r'<h(\d) id="([^"]+)">', r'<a name="\2"></a><h\1>', body)
+        body = body.replace("<table>", '<table cellspacing="0" cellpadding="5" width="100%">')
+        body = body.replace("<th>", '<th align="left">')
+        toc = " &nbsp;·&nbsp; ".join(
+            f'<a href="#{h["id"]}">{h["name"]}</a>' for h in self._headings(md.toc_tokens)
+        )
+        return f"<h1>annaScript Guide</h1><p>{toc}</p>{body}"
+
+    def _headings(self, tokens):
+        for token in tokens:
+            if token["level"] <= 4:
+                yield token
+            yield from self._headings(token["children"])
 
     def _on_anchor(self, url):
         if url.scheme() == "" and url.hasFragment():
@@ -2677,7 +2679,7 @@ class SymbolReferenceDialog(QDialog):
         layout.addWidget(self.tabs)
 
         self.tables = []
-        self._add_guide_tab("Guide", self.guide_sections())
+        self._add_guide_tab("Guide", load_guide())
         self._add_tab("General Symbols", self.general_symbols())
         self._add_tab("Page Structure", self.page_structure())
         self._add_tab("Math && Logic", self.math_symbols()) # nvm, it was a implementation error on my side, Qt uses ampersands as shortcut directives...
@@ -2701,329 +2703,6 @@ class SymbolReferenceDialog(QDialog):
         guide = GuideBrowser(sections)
         self.tables.append(guide)
         self.tabs.addTab(guide, name)
-
-    def guide_sections(self):
-        return [
-            ("intro", "Introduction",
-                _p("<i>annaScript</i> is a simple markup language that compiles to HTML. "
-                   "Its syntax is similar to <i>markdown</i>, extended with CSS-based features, "
-                   "sub/superscript, charts and an easily extendible macro system. "
-                   "The preview updates in realtime while you type.")
-                + _p("This guide covers the syntax. Special symbols and shortcuts "
-                     "are listed in the other tabs.")),
-
-            ("meta", "Meta Tags",
-                _p("Meta tags define properties of the document. They belong at the "
-                   "beginning of the document, but are optional.")
-                + _code("""
-@title: My Document
-@author: Annabeth Kisling
-@category: Notes
-@keywords: this, is, just, an, example
-@include_date: true
-@style: default
-@darkmode: true
-@pagenum: bottom-right-arabic-fractional
-""")
-                + _table([
-                    ("title", "Title of the HTML output. Also the suggested file name when saving."),
-                    ("author", "Author of the document. Creates a meta entry in the HTML."),
-                    ("category", "General category. Does not affect the contents, useful for organizing."),
-                    ("keywords", "Keywords for the document. Like <code>category</code>, for organizing."),
-                    ("include_date", "If <code>true</code>, the date/time of compilation is inserted."),
-                    ("style", "Selects the theme (default: <code>default</code>)."),
-                    ("darkmode", "If <code>true</code>, the dark version of the theme is used."),
-                    ("pagenum", "Inserts page numbers (see below)."),
-                ], header=["Tag", "Description"])
-                + _p("<b>Page numbers:</b> the position, alignment, numeral type and "
-                     "style are combined in one value:")
-                + _code("@pagenum: top/bottom-left/right-arabic/roman_lower/roman_upper-numeric/labeled/fractional")
-                + _p("For example, uppercase roman numbering in the top left corner:")
-                + _code("@pagenum: top-left-roman_upper-numeric")),
-
-            ("headings", "Headings",
-                _p("Headings work like in <i>markdown</i> and are equivalent to "
-                   "<code>&lt;h1&gt;</code> to <code>&lt;h6&gt;</code> in HTML.")
-                + _code("""
-# H1 heading
-## H2 heading
-### H3 heading
-#### H4 heading
-""")),
-
-            ("paragraphs", "Paragraphs",
-                _p("Paragraphs are separated by at least one blank line.")
-                + _code("""
-This is paragraph one.
-It continues here.
-
-This is paragraph two.
-""")),
-
-            ("formatting", "Formatting",
-                _p("Text is formatted by wrapping it in certain characters. Supported are "
-                   "<b>bold</b>, <i>italic</i>, underlined and highlighted text, "
-                   "<code>code</code> and sub/superscript.")
-                + _code("""
-*italic*
-
-**bold**
-
-***both***
-
-==highlight==
-
-`code (single line)`
-
-^^super^^
-
-,,sub,,
-
-_underline_
-""")),
-
-            ("links", "Links",
-                _p("Links use the same syntax as in <i>markdown</i>.")
-                + _code("[Visit My Website](http://tk-dev-software.com)")),
-
-            ("codeblocks", "Code Blocks",
-                _p("Code blocks are similar to <i>markdown</i>. Keyword highlighting is "
-                   "supported for Python, C, C++, C#, JavaScript and Java. Other languages "
-                   "get basic syntax highlighting. For keyword highlighting, specify the "
-                   "language after the opening backticks.")
-                + _code('''
-```python
-name = input("What's your name? ")
-print(f"Hello, {name}!")
-```
-''')
-                + _p("<b>Note:</b> when printing or exporting to PDF, make sure your code "
-                     "does not exceed the available page width. Code that extends beyond "
-                     "the page may be truncated or hidden.")),
-
-            ("lists", "Lists",
-                _p("Ordered and unordered lists are supported, including sub items.")
-                + _code("""
-- Item A
-- Item B
-    - Subitem
-    - Subitem
-
-1. First
-2. Second
-""")),
-
-            ("todo", "ToDo Lists",
-                _p("ToDo lists use the usual syntax of most markup languages.")
-                + _code("""
-[x] checked
-[] unchecked
-[ x ] checked
-[   ] unchecked
-""")),
-
-            ("markers", "Markers",
-                _p("Markers are colored text inserts with either a checkmark (✓) or a "
-                   "cross (✕). If the specified color is not supported by your theme, "
-                   "its default accent color is used.")
-                + _code("""
-[!green] This is green.
-[!yellow] This is yellow.
-[!red] This is red.
-[!blue] This is blue.
-[!example] Unsupported colors use the theme's default accent color.
-[!fail] This is red with a cross.
-""")),
-
-            ("tables", "Tables",
-                _p("Tables are written with the separator <code>|</code>. If there are "
-                   "dashes below the first row, it becomes the table header.")
-                + _code("""
-| Name  | Age | Grade |
-|-------|-----|-------|
-| Alice | 17  | A     |
-| Bob   | 16  | B     |
-""")),
-
-            ("macros", "Macros",
-                _p("Macros are the easiest way to add special elements to a document. "
-                   "All macros follow the same syntax:")
-                + _code("""
-::type optional-attributes
-content inside macro...
-::
-""")
-                + _p("Built-in macros:")
-                + _code("""
-::box type=danger title="Attention!"
-Danger awaits...
-::
-
-::box type=warning title="Warning!"
-Be warned!
-::
-
-::box type=info title="Information"
-Be informed!
-::
-
-::def
-(a+b)^^2^^ = a^^2^^ + 2ab + b^^2^^
-::
-
-::note
-Remember this!
-::
-
-::box
-Hello, I'm just a box!
-::
-
-::center
-Centered text
-::
-""")
-                + _p("Macros are equivalent to CSS classes. To add your own, add a class "
-                     "to your theme's CSS file and use its name as the macro type.")),
-
-            ("tocs", "Table of Contents (TOCs)",
-                _p("<i>annaScript</i> can automatically generate TOCs from the headings inside a document. Their syntax is as following:") 
-                + _code("""
-::toc depth=3 title="Outline"
-
-::
-""")
-                + _p("Both the <code>depth</code> and <code>title</code> parameters are optional. The TOC macro can be inserted wherever desired.")
-            ),
-
-            ("charts", "Charts",
-                _p("Charts are macros as well. Two types are supported: <b>pie</b> charts "
-                   "(with legend) and <b>bar</b> charts (without legend). Set the type "
-                   "with <code>type=</code> and optionally a <code>title</code>.")
-                + _p("Inside the macro, write a table with two columns: the label, and the "
-                     "data as an integer or a float (separated by a dot).")
-                + _p("<b>All entries of a pie chart must add up to 100</b>, otherwise the "
-                     "chart does not reflect accurate data.")
-                + _code("""
-::chart type=pie title="My awesome pie chart"
-|Label 1|20.5|
-|Label 2|19.5|
-|Label 3|60.0|
-::
-
-::chart type=bar title="My awesome bar chart"
-|2023|20000|
-|2024|25000|
-|2025|27000|
-::
-""")
-                + _p("If something is wrong, one of these messages is shown instead:")
-                + _table([
-                    ("Error creating chart, check table data!", "The data is faulty."),
-                    ("Unsupported chart type", "The chart type is missing or not recognized."),
-                    ("No data provided.", "There is no recognizable data in the macro."),
-                ])),
-
-                ("coordinates", "Coordinate Systems",
-                    _p("Coordinate systems in <i>annaScript</i> support displaying points, vectors, "
-                    "geometric objects and mathematical functions. The declaration follows this structure:")
-                    + _code("""
-::coordinates scale=scale title="My coordinate system"
-|name|type|expression|
-::
-                """)
-                    + _p("""If you do not want to include a label for an object, enter "none" in the first cell.""")
-                    + _p("The <code>scale</code> and <code>title</code> parameters are optional. "
-                        "<code>scale</code> determines the visible coordinate range and defaults to "
-                        "<code>20</code>. The same scale is used for both axes. Values equal to or "
-                        "greater than <code>2000</code> are not supported. "
-                        "<code>title</code> specifies an optional title displayed above the coordinate system.")
-                    + _p("Each object is declared on a separate line. Its name, type and expression "
-                        "are enclosed in <code>|</code> characters and separated in that order.")
-                    + _p("<b>Supported object types:</b>")
-                    + _table([
-                        ("point", "<code>x,y</code>", "Displays a point at the specified coordinates."),
-                        ("vector", "<code>x,y</code>", "Displays a vector originating at <code>(0,0)</code>."),
-                        ("segment", "<code>x1,y1;x2,y2</code>", "Displays a line segment between two points."),
-                        ("line", "<code>x1,y1;x2,y2</code>", "Displays an infinite line through two points."),
-                        ("ray", "<code>x1,y1;x2,y2</code>", "Displays a ray starting at the first point and passing through the second."),
-                        ("circle", "<code>cx,cy,r</code>", "Displays a circle with centre <code>(cx,cy)</code> and radius <code>r</code>."),
-                        ("ellipse", "<code>cx,cy,rx,ry</code>", "Displays an ellipse with centre <code>(cx,cy)</code> and radii <code>rx</code> and <code>ry</code>."),
-                        ("polygon", "<code>x1,y1;x2,y2;...</code>", "Displays a polygon using the specified vertices."),
-                        ("angle", "<code>x1,y1;x2,y2;x3,y3</code>", "Displays an angle defined by three points."),
-                        ("parabola", "Mathematical expression", "Displays a parabola."),
-                        ("function", "Mathematical expression", "Plots a mathematical function."),
-                        ("area", "Mathematical expression(s)", "Plots the area between a function and either the x-axis or another function.")
-                    ], header=["Type", "Expression format", "Description"])
-                    + _p("Coordinates are written as comma-separated pairs (<code>x,y</code>). "
-                        "When an object requires multiple points, separate the points using semicolons "
-                        "(<code>;</code>). For an angle, the first point defines one arm, the second "
-                        "point is the vertex, and the third point defines the other arm.")
-                    + _p("<b>Functions:</b> functions can be plotted by specifying an expression using "
-                        "<code>x</code> as the variable:")
-                    + _code("""
-::coordinates
-|f|function|x**2|
-::
-                """)
-                    + _p("By default, the function is plotted across the visible coordinate range. "
-                        "You can optionally specify a custom domain using "
-                        "<code>domain=start:end</code> as a fourth field:")
-                    + _code("""
-::coordinates
-|f|function|x**2|domain=-5:5|
-::
-                """)
-                    + _p("The specified domain determines the interval over which the function is evaluated. "
-                        "Multiple functions can be included in the same coordinate system. "
-                        "They are automatically assigned different colours.")
-                    + _p("<b>Example:</b> the following example demonstrates the available object types:")
-                    + _code("""
-::coordinates scale=10 title="Example coordinate system"
-|A|point|2,3|
-|B|point|-2,1|
-|v|vector|3,2|
-|AB|segment|2,3;-2,1|
-|l|line|1,2;-2,-1|
-|r|ray|-3,0;2,2|
-|c|circle|0,0,3|
-|e|ellipse|0,0,4,2|
-|P|polygon|-3,-2;0,3;3,-2|
-|α|angle|1,0;0,0;0,1|
-|f|function|x**2|
-|g|function|2*x+1|domain=-5:5|
-|h|function|0.02x**3|
-|p|parabola|y**2 = 2x|
-|I|area|0.01x**3;0.02x**3|domain=0:100|
-|none|area|-0.3x**2+4|domain=-3.7:3.7|
-::
-                """)
-                    + _p("<b>Errors and limitations:</b>")
-                    + _table([
-                        ("Error rendering coordinate system, disallowed character(s) in expression!",
-                        "Disallowed characters were used in an expression."),
-                        ("Error rendering coordinate system, check syntax/expressions!",
-                        "Any other syntax or expression error."),
-                    ])
-                    + _p("Additional limitations:")
-                    + _code("""
-- Lines, rays and segments use the first two points provided.
-- Angles use the first three points provided.
-- Polygons require at least three points.
-- A line or ray cannot be drawn using two identical points.""")),
-
-            ("themes", "Themes",
-                _p("All themes are defined through CSS files. Select a theme and the light "
-                   "or dark variant with meta tags:")
-                + _code("""
-@style: myTheme
-@darkmode: true
-""")
-                + _p("To create your own theme, add a folder with the theme name to the "
-                     "<code>/themes</code> folder and create the files <code>light.css</code> "
-                     "and <code>dark.css</code> inside. The easiest way to start is to copy "
-                     "and modify one of the built-in themes.")),
-        ]
 
     # this is going to be a real pain to update.
     # going to replace this in the next update.
