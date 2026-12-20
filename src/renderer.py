@@ -739,15 +739,16 @@ def _render_with_context(node: Node, ctx: RenderContext) -> str:
 
         js_auto_scroll = (
             '   <script>\n'
-            '   window.onload = () => {\n'
-            '       const el = document.getElementById("scroll-destination");\n'
-            '       if (el) {\n'
-            '           el.scrollIntoView({\n'
-            '           block: "center",\n'
-            '           behavior: "instant"\n'
-            '           });\n'
+            '   (function () {\n'
+            '       function go() {\n'
+            '           const el = document.getElementById("scroll-destination");\n'
+            '           if (el) {\n'
+            '               el.scrollIntoView({ block: "center", behavior: "instant" });\n'
+            '           }\n'
             '       }\n'
-            '   };\n'
+            '       go();\n'
+            '       window.addEventListener("load", go);\n'
+            '   })();\n'
             '   </script>'
         )
 
