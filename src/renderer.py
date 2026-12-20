@@ -47,6 +47,7 @@ class RenderContext:
     headings: list[tuple[int, str, str]] = field(default_factory=list)
     heading_ids: dict[int, str] = field(default_factory=dict)
     marker_used: bool = False
+    scroll_target: Node | None = None
 
 
 def _slugify_heading(text: str, seen: dict[str, int]) -> str:
@@ -685,6 +686,22 @@ def generate_page_number_css(meta):
         "}\n"
     )
 
+def _pick_scroll_target(children, cursor_line):
+    if cursor_line is None:
+        return None
+
+    previous = None
+    for child in children:
+        if isinstance(child, Comment):
+            continue
+        if child.start_line <= cursor_line <= child.end_line:
+            return child
+        if child.end_line < cursor_line:
+            previous = child
+        else:
+            break
+    return previous
+
 def _render_with_context(node: Node, ctx: RenderContext) -> str:
     if isinstance(node, Document):
         title = str(node.meta.get("title", ""))
@@ -735,16 +752,12 @@ def _render_with_context(node: Node, ctx: RenderContext) -> str:
         )
 
         _collect_headings(node.children, ctx)
+        ctx.scroll_target = _pick_scroll_target(node.children, ctx.cursor_line)
         body = "\n".join(_render_with_context(ch, ctx) for ch in node.children)
         return f"{head}\n  <body>\n{body}\n\n{js_auto_scroll}\n  </body>\n</html>"
 
-    ctx.marker_used = False
-
     def _local_marker(target_node: Node) -> str:
-        if ctx.marker_used or ctx.cursor_line is None:
-            return ""
-        if target_node.start_line <= ctx.cursor_line <= target_node.end_line:
-            ctx.marker_used = True
+        if ctx.scroll_target is target_node:
             return '<div id="scroll-destination"></div>'
         return ""
 
