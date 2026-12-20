@@ -2453,6 +2453,93 @@ class CustomWebEnginePage(QWebEnginePage):
 
         return super().acceptNavigationRequest(url, _type, isMainFrame)
 
+# ...and there will not be any flickering ever again. 
+#
+# understood, QtWebEngine, understood?
+LIVE_UPDATE_JS = """
+(async () => {
+    const doc = new DOMParser().parseFromString(__HTML__, "text/html");
+    if (!doc.body) return;
+
+    const link = document.querySelector('link[rel="stylesheet"]');
+    const newLink = doc.querySelector('link[rel="stylesheet"]');
+    if (link && newLink && link.getAttribute("href") !== newLink.getAttribute("href")) {
+        await new Promise(resolve => {
+            link.onload = resolve;
+            link.onerror = resolve;
+            link.setAttribute("href", newLink.getAttribute("href"));
+        });
+    }
+
+    const style = document.head.querySelector("style");
+    const newStyle = doc.head.querySelector("style");
+    if (style && newStyle && style.textContent !== newStyle.textContent) {
+        style.textContent = newStyle.textContent;
+    }
+
+    document.title = doc.title;
+    document.body.innerHTML = doc.body.innerHTML;
+
+    const go = () => {
+        const el = document.getElementById("scroll-destination");
+        if (el) {
+            el.scrollIntoView({ block: "center", behavior: "instant" });
+        }
+    };
+    go();
+    document.querySelectorAll("img").forEach(img => {
+        if (!img.complete) {
+            img.addEventListener("load", go, { once: true });
+        }
+    });
+})();
+"""
+
+class LivePreview(QWebEngineView):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        self.setPage(CustomWebEnginePage(self))
+
+        self._loading = False
+        self._nav_dir = None
+        self._live_dir = None
+
+        self.loadStarted.connect(self._on_load_started)
+        self.loadFinished.connect(self._on_load_finished)
+
+    def _on_load_started(self):
+        self._loading = True
+        self._live_dir = None
+
+    def _on_load_finished(self, ok):
+        self._loading = False
+        self._live_dir = self._nav_dir if ok else None
+
+    def setHtml(self, html, baseUrl=QUrl()):
+        self._nav_dir = None
+        super().setHtml(html, baseUrl)
+
+    def setUrl(self, url):
+        path = url.toLocalFile()
+        directory = os.path.dirname(path) if path else None
+
+        if directory and directory == self._live_dir and not self._loading:
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    html = f.read()
+            except OSError:
+                html = None
+
+            if html is not None:
+                self.page().runJavaScript(
+                    LIVE_UPDATE_JS.replace("__HTML__", json.dumps(html))
+                )
+                return
+
+        self._nav_dir = directory
+        super().setUrl(url)
+
 # if chromium again decides to bail out, I'm prepared
 class StderrLogger:
     def __init__(self, original):
@@ -2925,10 +3012,7 @@ class MainWindow(QMainWindow):
         self.highlighter = AScriptHighlighter(self.editor.document())
         self.editor.highlighter = self.highlighter
 
-        self.preview = QWebEngineView()
-        self.preview.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
-        self.page = CustomWebEnginePage(self.preview)
-        self.preview.setPage(self.page)
+        self.preview = LivePreview()
 
         settings_manager.show_load_warning(self) # in case someone had fun with settings.json
 
