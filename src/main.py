@@ -4025,7 +4025,7 @@ class MainWindow(QMainWindow):
         and <i>annaScript</i> (The markup language):</p>
 
         <h2>MIT License</h2>
-        <p>Copyright (c) 2025-2026 <b>Annabeth Kisling (tk_dev / hasderhi)</b></p>
+        <p>Copyright (c) 2025-2027 <b>Annabeth Kisling (tk_dev / hasderhi)</b></p>
         
         <p>Permission is hereby granted, free of charge, to any person obtaining a copy 
         of this software and associated documentation files (the "Software"), to deal 
