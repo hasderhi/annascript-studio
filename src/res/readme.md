@@ -1,6 +1,60 @@
+<img src="src/res/annascriptstudio.png" alt="Logo" width=60>
+
+# annaScript Studio
+
+![Python](https://img.shields.io/badge/Python-3.13.2-blue)
+![Version](https://img.shields.io/badge/Version-1.3.3-brightgreen)
+![Platform](https://img.shields.io/badge/Platforms-Windows-blue)
+![Platform](https://img.shields.io/badge/Platforms-Linux-blue)
+![Platform](https://img.shields.io/badge/Platforms-macOS-blue)
+
+![Dependencies](https://img.shields.io/badge/Dependencies-PySide6-lightgrey)
+![Dependencies](https://img.shields.io/badge/Dependencies-PySide6_Addons-lightgrey)
+![Dependencies](https://img.shields.io/badge/Dependencies-PySide6_Essentials-lightgrey)
+![Dependencies](https://img.shields.io/badge/Dependencies-requests-lightgrey)
+![Dependencies](https://img.shields.io/badge/Dependencies-packaging-lightgrey)
+
+![Preview Image](preview_image_3.png)
+
+![Preview Image](preview_image_4.png)
+
+![Preview Image](preview_image.png)
+
+![Preview Image](preview_image2.png)
+
+## Introduction
+
+*annaScript* is a simple, easy-to-use markup language that compiles to HTML. It features a rich, simple syntax and an easily extendible macro system. Because *annaScript* uses a minimalistic approach to parse data, realtime compilation is possible without any noticable lag (Average Compile Time: < 30ms).
+
+*annaScript Studio* is a sophisticated editor for *annaScript* with realtime preview.
+With it, the language becomes the perfect solution for note taking, especially if you like *markdown* syntax but miss CSS features.
+
+Like mentioned above, extending or adjusting the language is easy due to the macro and theme system. All themes are defined through CSS files. In this repository, you'll find three base themes you can use out of the box, modify or use as template to create new ones.
+
+## Get Started
+
+### Download and Usage
+
+#### Compiled Version (Recommended for Windows)
+
+If you are on Windows, the ```.exe``` version is the easiest way to get started.
+Simply download the installer from the latest release and run it. It will not only
+install *annaScript* and *annaScript Studio* together but will also register the filetype
+```.ascr``` which makes using the editor a lot easier.
+
+#### Python Version (Any other OS)
+
+If you want to use the Python version, simply follow these instructions:
+
+1. Download the source code from the latest release
+2. Install all dependencies with ```pip install -r "requirements.txt```
+3. Run main.py
+
+You can also build *annaScript Studio* for any other OS using PyInstaller. Make sure to enable dynamic linking in order to comply with the *PySide6* license.
+
 <!-- guide:start -->
 
-## Spell Checking
+### Spell Checking
 
 *annaScript Studio* has built-in spell checking available for the following languages:
 
@@ -22,11 +76,11 @@ To access or modify the user dictionary, open `user.txt` in the application's co
 |Linux|`~/.config/annaScript Studio/dicts/user.txt`|
 |macOS|`~/Library/Application Support/annaScript Studio/dicts/user.txt`|
 
-## Syntax and Macros
+### Syntax and Macros
 
 Most of the syntax is similar to *markdown*, with features extending its functionality. Below you'll find all current elements of *annaScript*'s syntax.
 
-### Meta tags
+#### Meta tags
 
 These tags that have to be placed at the beginning at the document (but aren't necessary) define meta elements of the document, such as author, title and style. The style tag defines the CSS theme that is linked in the HTML.
 Below are all current meta tags available:
@@ -42,43 +96,43 @@ Below are all current meta tags available:
 @pagenum: bottom-right-arabic-fractional
 ```
 
-#### `title`
+##### `title`
 
 The title of the document. This does not affect the document contents,
 but changes the title of the HTML output. The save-as dialog will also
 suggest the file name based on this element value.
 
-#### `author`
+##### `author`
 
 The author of the document. This will also create a meta entry in the HTML.
 
-#### `category`
+##### `category`
 
 The general category of the document. It does not affect the contents,
 but may be useful for organizing your documents.
 
-#### `keywords`
+##### `keywords`
 
 Keywords relating to the document. Like `category`, it does not affect
 the contents, but may be useful for organizing your documents.
 
-#### `include_date`
+##### `include_date`
 
 If this tag is set to `true`, the date/time at compilation will be inserted.
 This does not effect the document contents in any way, but may be useful for
 articles on the web. It follows the [Open Graph Protocol Standard](https://ogp.me/) specifications.
 
-#### `style`
+##### `style`
 
 This tag selects the theme of an annaScript document. By default, the
 theme is always set to `default`. By using this tag, you can select any
 installed theme instead.
 
-#### `darkmode`
+##### `darkmode`
 
 Every annaScript theme should have dark and light mode color definitions. By using this tag, you can select the dark version.
 
-#### `pagenum`
+##### `pagenum`
 
 This meta tag enables you to insert page numbering in different styles to your document. It accepts the following arguments:
 
@@ -88,7 +142,7 @@ For example, if you want uppercase roman numbering in the top left corner, you'd
 
 `@pagenum: top-left-roman_upper-numeric`
 
-### Headings
+#### Headings
 
 Headings use the same syntax as *markdown*. They are directly equivalent to ```<h1>```-```<h6>``` tags in HTML.
 
@@ -99,7 +153,7 @@ Headings use the same syntax as *markdown*. They are directly equivalent to ```<
 #### H4 heading
 ```
 
-### Paragraphs
+#### Paragraphs
 
 Paragraphs are separated by at least one blank line.
 
@@ -110,7 +164,7 @@ It continues here.
 This is paragraph two.
 ```
 
-### Formatting
+#### Formatting
 
 Text formatting works by wrapping text in certain characters. Currently, *annaScript* supports **bold**, *italic*, underline and highlighted texts, `code blocks` and sub/superscript.
 
@@ -132,7 +186,7 @@ Text formatting works by wrapping text in certain characters. Currently, *annaSc
 _underline_
 ```
 
-### Links
+#### Links
 
 Links follow the same syntax as in *markdown* as well.
 
@@ -140,7 +194,7 @@ Links follow the same syntax as in *markdown* as well.
 [Visit My Website](http://tk-dev-software.com)
 ```
 
-### Code Blocks
+#### Code Blocks
 
 The syntax of code blocks is, again, similiar to markdown.
 Keyword highlighting is supported for Python, C, C++, C#,
@@ -158,7 +212,7 @@ print(f"Hello, {name}!")
 **When printing or exporting your document to PDF, make sure your code does not
 exceed the available page width. Code that extends beyond the page may be truncated or hidden.**
 
-### Lists
+#### Lists
 
 There is support for ordered and unordered lists, as well as for sub items.
 
@@ -178,7 +232,7 @@ Ordered:
 2. Second
 ```
 
-### ToDo Lists
+#### ToDo Lists
 
 ToDo lists in *annaScript* follow the usual syntax in most markup languages (there is no need to reinvent the wheel).
 
@@ -189,7 +243,7 @@ ToDo lists in *annaScript* follow the usual syntax in most markup languages (the
 [   ] unchecked
 ```
 
-### Markers
+#### Markers
 
 Markers are colored text inserts accompanied by either a checkmark (✓) or a cross (✕). They can be inserted using the following syntax:
 
@@ -204,7 +258,7 @@ Markers are colored text inserts accompanied by either a checkmark (✓) or a cr
 
 If the specified color is not supported by your theme, its default accent color will be used.
 
-### Macros
+#### Macros
 
 Macros are the highlight of *annaScript* and are the easiest to add your own elements to your document. All macros follow the same syntax rules:
 
@@ -229,6 +283,22 @@ Be warned!
 Be informed!
 ::
 
+::box type=success
+What a success!
+::
+
+::progress value=50 max=120
+label
+::
+
+::quote author="Steve Wozniak"
+Never trust a computer you can't throw out a window.
+::
+
+::citation
+Leitner, C. (2009). *Der Malinche-Komplex: Conquista, Genus, Genealogien.* Wilhelm Fink.
+::
+
 ::def
 (a+b)^^2^^ = a^^2^^ + 2ab + b^^2^^
 ::
@@ -248,7 +318,7 @@ Centered text
 
 These macros are equivalent to CSS classes, which makes it easy to add your own. Simply add a new class to your theme CSS file and use its name inside the macro definition.
 
-### Table of Contents (TOCs)
+#### Table of Contents (TOCs)
 
 *annaScript* can automatically generate TOCs from the headings inside a document. Their syntax is as following:
 
@@ -260,7 +330,7 @@ These macros are equivalent to CSS classes, which makes it easy to add your own.
 
 Both the `depth` and `title` parameters are optional. The TOC macro can be inserted wherever desired.
 
-### Charts
+#### Charts
 
 Charts in *annaScript* are also macros declared like mentioned above. Currently, there are two types of charts supported:
 
@@ -303,7 +373,7 @@ If there is no recognisable data inside the chart macro, this error message will
 
 ```No data provided.```
 
-### Coordinate systems
+#### Coordinate systems
 
 Coordinate systems in *annaScript* support displaying points, vectors, geometric objects and mathematical functions. The declaration follows this structure:
 
@@ -324,7 +394,7 @@ The coordinate system uses the same scale for both axes. Values of `scale` equal
 
 Each object is declared on a separate line. Its name, type and expression are enclosed in `|` characters and separated in that order.
 
-#### Supported object types
+##### Supported object types
 
 | Type | Expression format | Description |
 |---|---|---|
@@ -345,7 +415,7 @@ Coordinates are written as comma-separated pairs (`x,y`). When an object require
 
 For an angle, the first point defines one arm, the second point is the vertex, and the third point defines the other arm.
 
-#### Functions
+##### Functions
 
 Functions can be plotted by specifying an expression using `x` as the variable:
 
@@ -367,7 +437,7 @@ The specified domain determines the interval over which the function is evaluate
 
 Multiple functions can be included in the same coordinate system. They are automatically assigned different colours.
 
-#### Parabolas
+##### Parabolas
 
 Parabolas can be plotted by specifying an expression following this syntax:
 
@@ -377,7 +447,7 @@ y**2 = 2x
 
 Obviously, instead of `2x`, any correct expression can be used instead. The (optional) specified domain determines the interval over which the function is evaluated.
 
-#### Areas
+##### Areas
 
 Areas can be plotted either between a function and the x-axis or between two functions. An optional domain may be entered.
 
@@ -389,7 +459,7 @@ Areas can be plotted either between a function and the x-axis or between two fun
 ::
 ```
 
-#### Example
+##### Example
 
 The following example demonstrates the available object types:
 
@@ -414,7 +484,7 @@ The following example demonstrates the available object types:
 ::
 ```
 
-#### Errors and limitations
+##### Errors and limitations
 
 If an expression contains unsupported characters, annaScript displays the following error:
 
@@ -432,7 +502,7 @@ A few additional limitations apply:
 - A line or ray cannot be drawn using two identical points.
 
 
-### Tables
+#### Tables
 
 Tables are written using the separator ("|"). If there are dashes below the first row, the row becomes a table header.
 
@@ -444,3 +514,45 @@ Tables are written using the separator ("|"). If there are dashes below the firs
 ```
 
 <!-- guide:end -->
+
+## Modifying and Developing with annaScript
+
+**Note: This version of annaScript is mainly meant for casual usage. If you want to modify annaScript, I'd recommend using the barebone version [in this repository](https://github.com/hasderhi/annascript)**
+
+### Overview
+
+When I started creating *annaScript*, it was because I was fed up with taking notes at school in Word and struggling with its formatting system. I tried using *markdown* but quickly realised that it was missing some features like sub/superscript or macros. Also, it was a problem that different *markdown* engines used different syntax versions.
+
+Because of this, I decided to build my own markup language - *annaScript* was born. The engine itself is really basic and features the typical "interpreted language" features like a simple parser, tokenizer, AST nodes and a HTML renderer. However, because this language is very much tailored to my own specific needs, I decided to keep it easily customiziable so anyone can adjust the syntax to their likings.
+
+### Macros and Themes
+
+If you simply want to create your own elements, you don't need to modify the engine itself. You can simply create your theme (or modify an existing one) and add your macro's CSS definitions inside a CSS class.
+
+Creating and using your own themes is really simple: Navigate to the ```/themes``` folder and create a new folder with your desired theme name (e.g. "myTheme"). Inside that folder, create two CSS files: ```light.css``` and ```dark.css```. Now, you can write your own style definitions for your documents. My recommendation is to start of by modifying one of the built-in themes to understand what elements need to have style attributes.
+
+With the new theme created, import and use it in your document by placing this meta tag at the top:
+
+```@style: myTheme```
+
+Optionally, you can also use dark mode (default is light):
+
+```@darkmode: true```
+
+## Information
+
+This project is the counter part to *annaScript*, the barebones version of annaScript without the editor. Check it out [on its GitHub repository](https://github.com/hasderhi/annascript)!
+
+Whilst *annaScript* itself isn't using any external dependencies, *annaScript Studio* uses *PySide6* for its GUI. All Qt libraries are used with dynamic linking, which complies with the license.
+
+All *annaScript* compiler source code and the built-in themes are made by the author and subject to her copyright. All code is released under the MIT-License (see ```license.md```) and therefore allows anyone to modify, copy, use or release it under the condition the author's work is credited and the license is included.
+
+If you created a theme and think it could be useful for others, feel free to make a pull request to the repo!
+
+## Author
+
+Annabeth Kisling
+
+[annabeth@tk-dev-software.com](mailto:annabeth@tk-dev-software.com)
+
+[tk-dev-software.com](https://tk-dev-software.com)

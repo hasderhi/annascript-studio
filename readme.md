@@ -283,6 +283,22 @@ Be warned!
 Be informed!
 ::
 
+::box type=success
+What a success!
+::
+
+::progress value=50 max=120
+label
+::
+
+::quote author="Steve Wozniak"
+Never trust a computer you can't throw out a window.
+::
+
+::citation
+Leitner, C. (2009). *Der Malinche-Komplex: Conquista, Genus, Genealogien.* Wilhelm Fink.
+::
+
 ::def
 (a+b)^^2^^ = a^^2^^ + 2ab + b^^2^^
 ::
