@@ -513,6 +513,15 @@ Tables are written using the separator ("|"). If there are dashes below the firs
 | Bob   | 16  | B     |
 ```
 
+Optionally, you can specificy the column's alignment using colons. This follows standard *markdown* syntax.
+
+```annascript
+| Name  | Age | Grade |
+| :---: | :-- | ----: |
+| Alice | 17  |     A |
+| Bob   | 16  |     B |
+```
+
 <!-- guide:end -->
 
 ## Modifying and Developing with annaScript
