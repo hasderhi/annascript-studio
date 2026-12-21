@@ -1,0 +1,21 @@
+@import url("../essay/theme.css");
+
+:root {
+    --font-stack: "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", serif;
+}
+
+body { font-size: 1.12rem; line-height: 1.8; text-align: justify; }
+
+h1, h2, h3, h4 { font-weight: 700; }
+th, td { padding: 0.8rem; }
+
+.blockquote {
+    padding: 1rem;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 1em;
+    font-style: italic;
+}
+
+.overline { margin-left: -1px; }

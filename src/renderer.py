@@ -16,6 +16,9 @@ def _parse_point(s):
 def _parse_points(s):
     return [_parse_point(p) for p in s.split(';') if p.strip()]
 
+SERIES_FALLBACKS = ["#2f7ed8", "#e0525c", "#149c8c", "#d98a0b", "#3c9a4a", "#8d55c9", "#c9458f", "#98644a"]
+SERIES_COLORS = [f"var(--series-{i}, {c})" for i, c in enumerate(SERIES_FALLBACKS, 1)]
+
 def marker_for(node, cursor_line):
     global _marker_used
 
@@ -82,15 +85,35 @@ def render_note(node: Macro) -> str:
 @register_macro("center")
 def render_center(node: Macro) -> str:
     inner = parse_inline(node.content)
-    return f'<div style="text-align:center;">{inner}</div>'
+    return f'<div class="center">{inner}</div>'
 
 @register_macro("box")
 def render_box(node: Macro) -> str:
     cls = html.escape(node.attrs.get("type", ""))
-    title = html.escape(node.attrs.get("title", ""))
+    title = parse_inline(node.attrs.get("title", ""))
     title_html = f'<div class="box-title">{title}</div>' if title else ''
     inner = parse_inline(node.content)
     return f'<div class="box {cls}">{title_html}<div class="box-content">{inner}</div></div>'
+
+@register_macro("quote")
+def render_quote(node: Macro) -> str:
+    author = html.escape(node.attrs.get("author", ""))
+    author_html = f'<div class="quote-author">{author}</div>' if author else ''
+    return f'<blockquote class="quote">{parse_inline(node.content)}{author_html}</blockquote>'
+
+@register_macro("progress")
+def render_progress(node: Macro) -> str:
+    try:
+        value = float(node.attrs.get("value", 0))
+        maximum = float(node.attrs.get("max", 100))
+        percent = max(0.0, min(100.0, value / maximum * 100))
+    except (ValueError, ZeroDivisionError):
+        return '<div>Error creating progress bar, check value and max!</div>'
+    label = parse_inline(node.content.strip())
+    return (
+        f'<div class="progress"><div class="progress-label"><span>{label}</span><span>{percent:.0f}%</span></div>'
+        f'<div class="progress-track"><div class="progress-fill" style="width: {percent}%;"></div></div></div>'
+    )
 
 @register_macro("toc")
 def render_toc(node: Macro) -> str:
@@ -128,7 +151,7 @@ def render_coordinate_system(node: Macro) -> str:
         defs = """
         <defs>
             <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
-                <path d="M0,0 L0,6 L6,3 Z" fill="blue"/>
+                <path d="M0,0 L0,6 L6,3 Z" style="fill: var(--geo-vector, #2f7ed8)"/>
             </marker>
         </defs>
         """
@@ -138,8 +161,7 @@ def render_coordinate_system(node: Macro) -> str:
         <line class="coord-axis" x1="0" y1="{map_y(0)}" x2="{size}" y2="{map_y(0)}"/>
         <line class="coord-axis" x1="{map_x(0)}" y1="0" x2="{map_x(0)}" y2="{size}"/>
         """
-        elements.append(axes)
- 
+         
         if scale <= 20:
             step = 1
         elif scale <= 200:
@@ -179,21 +201,22 @@ def render_coordinate_system(node: Macro) -> str:
                 last_label_y = y
  
         elements.append("".join(ticks))
+        elements.append(axes)
  
         # I hope these work, it's difficult to find colours that work both on light and dark bgs
-        FUNC_COLORS = ["#e6194b", "#3cb44b", "#726722", "#4363d8", "#f58231",
-                       "#911eb4", "#46f0f0", "#f032e6", "#bcf60c", "#fabebe"]
         func_index = 0
         GEOMETRY_COLORS = {
-            "segment": "#008080",
-            "line": "#2e8b57",
-            "ray": "#ff8c00",
-            "circle": "#8b008b",
-            "ellipse": "#4682b4",
-            "polygon": "#a0522d",
-            "angle": "#222222",
-            "area": "#4363d8",
-            "parabola": "#b8860b",
+            "segment": "var(--geo-segment, #008080)",
+            "line": "var(--geo-line, #2e8b57)",
+            "ray": "var(--geo-ray, #ff8c00)",
+            "circle": "var(--geo-circle, #8b008b)",
+            "ellipse": "var(--geo-ellipse, #4682b4)",
+            "polygon": "var(--geo-polygon, #a0522d)",
+            "angle": "var(--geo-angle, #808080)",
+            "area": "var(--geo-area, #4363d8)",
+            "parabola": "var(--geo-parabola, #b8860b)",
+            "point": "var(--geo-point, #e0525c)",
+            "vector": "var(--geo-vector, #2f7ed8)",
         }
 
         area_elements = []
@@ -213,7 +236,7 @@ def render_coordinate_system(node: Macro) -> str:
                 x, y = map(float, value.split(','))
                 cx, cy = map_x(x), map_y(y)
                 elements.append(f'''
-                    <circle cx="{cx}" cy="{cy}" r="4" fill="red"/>
+                    <circle cx="{cx}" cy="{cy}" r="4" style="fill: {GEOMETRY_COLORS["point"]}"/>
                     <text class="figure-label" x="{cx + 5}" y="{cy - 5}" font-size="12">{name}</text>
                 ''')
  
@@ -223,7 +246,7 @@ def render_coordinate_system(node: Macro) -> str:
                 elements.append(f'''
                     <line x1="{map_x(0)}" y1="{map_y(0)}"
                           x2="{x2}" y2="{y2}"
-                          stroke="blue" stroke-width="2"
+                          style="stroke: {GEOMETRY_COLORS["vector"]}" stroke-width="2"
                           marker-end="url(#arrow)"/>
                     <text class="figure-label" x="{x2 + 5}" y="{y2 - 5}" font-size="12">{name}</text>
                 ''')
@@ -234,7 +257,7 @@ def render_coordinate_system(node: Macro) -> str:
                 px2, py2 = map_x(x2), map_y(y2)
                 color = GEOMETRY_COLORS["segment"]
                 elements.append(f'''
-                    <line x1="{px1}" y1="{py1}" x2="{px2}" y2="{py2}" stroke="{color}" stroke-width="2"/>
+                    <line x1="{px1}" y1="{py1}" x2="{px2}" y2="{py2}" style="stroke: {color}" stroke-width="2"/>
                     <text class="figure-label" x="{(px1+px2)/2 + 5}" y="{(py1+py2)/2 - 5}" font-size="12">{name}</text>
                 ''')
  
@@ -257,7 +280,7 @@ def render_coordinate_system(node: Macro) -> str:
                 dash = ' stroke-dasharray="6,4"' if typ == "line" else ''
                 elements.append(f'''
                     <line x1="{start_x}" y1="{start_y}" x2="{end_x}" y2="{end_y}"
-                          stroke="{color}" stroke-width="2"{dash}/>
+                          style="stroke: {color}" stroke-width="2"{dash}/>
                     <text class="figure-label" x="{px2 + 5}" y="{py2 - 5}" font-size="12">{name}</text>
                 ''')
  
@@ -267,7 +290,7 @@ def render_coordinate_system(node: Macro) -> str:
                 pr = r * pixel_per_unit
                 color = GEOMETRY_COLORS["circle"]
                 elements.append(f'''
-                    <circle cx="{pcx}" cy="{pcy}" r="{pr}" stroke="{color}" stroke-width="2" fill="none"/>
+                    <circle cx="{pcx}" cy="{pcy}" r="{pr}" style="stroke: {color}" stroke-width="2" fill="none"/>
                     <text class="figure-label" x="{pcx + pr + 5}" y="{pcy}" font-size="12">{name}</text>
                 ''')
  
@@ -277,7 +300,7 @@ def render_coordinate_system(node: Macro) -> str:
                 prx, pry = rx * pixel_per_unit, ry * pixel_per_unit
                 color = GEOMETRY_COLORS["ellipse"]
                 elements.append(f'''
-                    <ellipse cx="{pcx}" cy="{pcy}" rx="{prx}" ry="{pry}" stroke="{color}" stroke-width="2" fill="none"/>
+                    <ellipse cx="{pcx}" cy="{pcy}" rx="{prx}" ry="{pry}" style="stroke: {color}" stroke-width="2" fill="none"/>
                     <text class="figure-label" x="{pcx + prx + 5}" y="{pcy}" font-size="12">{name}</text>
                 ''')
  
@@ -290,8 +313,8 @@ def render_coordinate_system(node: Macro) -> str:
                 color = GEOMETRY_COLORS["polygon"]
                 lx, ly = pixel_pts[0]
                 elements.append(f'''
-                    <polygon points="{points_attr}" stroke="{color}" stroke-width="2"
-                             fill="{color}" fill-opacity="0.15"/>
+                    <polygon points="{points_attr}" style="stroke: {color}; fill: {color}" stroke-width="2"
+                             fill-opacity="0.15"/>
                     <text class="figure-label" x="{lx + 5}" y="{ly - 5}" font-size="12">{name}</text>
                 ''')
  
@@ -326,7 +349,7 @@ def render_coordinate_system(node: Macro) -> str:
  
                 elements.append(f'''
                     <path d="M {arc_start[0]} {arc_start[1]} A {arc_r} {arc_r} 0 {large_arc_flag} {sweep_flag} {arc_end[0]} {arc_end[1]}"
-                          stroke="{color}" stroke-width="1.5" fill="none"/>
+                          style="stroke: {color}" stroke-width="1.5" fill="none"/>
                     <text class="figure-label" x="{label_x}" y="{label_y}" font-size="12">{name} ({degrees:.1f}&#176;)</text>
                 ''')
 
@@ -383,14 +406,14 @@ def render_coordinate_system(node: Macro) -> str:
                         continue
                     for sign in (1, -1):
                         path_d = "M " + " L ".join(f"{map_x(x)},{map_y(sign * y)}" for x, y in seg)
-                        elements.append(f'<path d="{path_d}" stroke="{color}" stroke-width="2" fill="none"/>')
+                        elements.append(f'<path d="{path_d}" style="stroke: {color}" stroke-width="2" fill="none"/>')
                     visible += [p for p in seg if p[1] <= half_range]
                 if visible:
                     lx, ly = max(visible, key=lambda p: p[1])
                     elements.append(f'<text class="figure-label" x="{map_x(lx) + 5}" y="{map_y(ly) - 5}" font-size="12">{name}</text>')
  
             elif typ == "function":
-                color = FUNC_COLORS[func_index % len(FUNC_COLORS)]
+                color = SERIES_COLORS[func_index % len(SERIES_COLORS)]
                 func_index += 1
                 func = normalize_expr(value.replace(" ", ""))
  
@@ -405,7 +428,7 @@ def render_coordinate_system(node: Macro) -> str:
                     elements.append(f'''
                         <line x1="{map_x(x1)}" y1="{map_y(y1)}"
                               x2="{map_x(x2)}" y2="{map_y(y2)}"
-                              stroke="{color}" stroke-width="2"/>
+                              style="stroke: {color}" stroke-width="2"/>
                         <text class="figure-label" x="{map_x(x2)+5}" y="{map_y(y2)-5}" font-size="12">{name}</text>
                     ''')
                 else:
@@ -440,7 +463,7 @@ def render_coordinate_system(node: Macro) -> str:
                         if len(seg) < 2:
                             continue
                         path_d = "M " + " L ".join(f"{px},{py}" for px, py in seg)
-                        elements.append(f'<path d="{path_d}" stroke="{color}" fill="none"/>')
+                        elements.append(f'<path d="{path_d}" style="stroke: {color}" stroke-width="2" fill="none"/>')
                         last_x, last_y = seg[-1]
                     if last_x is not None:
                         elements.append(f'<text class="figure-label" x="{last_x + 5}" y="{last_y - 5}" font-size="12">{name}</text>')
@@ -482,8 +505,8 @@ def render_coordinate_system(node: Macro) -> str:
                     top = [f"{map_x(x)},{map_y(y1)}" for x, y1, y2 in seg]
                     bottom = [f"{map_x(x)},{map_y(y2)}" for x, y1, y2 in reversed(seg)]
                     area_elements.append(f'''
-                        <polygon points="{' '.join(top + bottom)}" fill="{color}" fill-opacity="0.25"
-                                 stroke="{color}" stroke-opacity="0.6" stroke-width="1"/>
+                        <polygon points="{' '.join(top + bottom)}" fill-opacity="0.25"
+                                 style="fill: {color}; stroke: {color}" stroke-opacity="0.6" stroke-width="1"/>
                     ''')
                     if not label_done:
                         mx, my1, my2 = seg[len(seg) // 2]
@@ -523,7 +546,7 @@ def render_chart(node: Macro) -> str:
             chart_html = render_bar_chart(rows)
         else:
             chart_html = "<div class='chart-error'>Unsupported chart type</div>"
-        return f'<div class="chart {chart_type}">{title_html}{chart_html}</div>'
+        return f'<div class="chart chart-{chart_type}">{title_html}{chart_html}</div>'
     except Exception:
         return f'<div>Error creating chart, check syntax!</div>' # whoopsie, forgot to return the string...
         
@@ -533,7 +556,7 @@ def render_pie_chart(rows):
     try:
         if rows == []:
             return f'<div>No data provided.</div>'
-        colors = ["#ff6b6b", "#4ecdc4", "#ffe66d", "#a55eea", "#feca57", "#ff9ff3"]
+        colors = SERIES_COLORS
         total = sum(float(row[1]) for row in rows)
         gradient_stops = []
         legend_items = []
@@ -542,7 +565,7 @@ def render_pie_chart(rows):
         for i, (label, value) in enumerate(rows):
             percentage = (float(value) / total) * 100
             gradient_stops.append(f"{colors[i % len(colors)]} {cumulative_percentage}% {cumulative_percentage + percentage}%")
-            legend_items.append(f'<div class="legend-item"><div class="legend-color" style="background: {colors[i % len(colors)]};"></div>{label} ({percentage:.2f}%)</div>')
+            legend_items.append(f'<div class="legend-item"><div class="legend-color" style="background: {colors[i % len(colors)]};"></div>{parse_inline(label)} ({percentage:.2f}%)</div>')
             cumulative_percentage += percentage
 
         gradient = "conic-gradient(" + ", ".join(gradient_stops) + ")"
@@ -557,7 +580,7 @@ def render_bar_chart(rows):
     try:
         if rows == []:
             return f'<div>No data provided.</div>'
-        colors = ["#4ecdc4", "#ff6b6b", "#ffe66d", "#a55eea", "#feca57", "#ff9ff3"]
+        colors = SERIES_COLORS
         max_value = max(float(row[1]) for row in rows)
         bars = []
 
@@ -566,7 +589,7 @@ def render_bar_chart(rows):
             bars.append(f'''
                 <div class="bar-container">
                     <div class="bar" style="height: {bar_height}%; background: {colors[i % len(colors)]};"></div>
-                    <div class="bar-label">{label}</div>
+                    <div class="bar-label">{parse_inline(label)}</div>
                 </div>
             ''')
 
@@ -704,10 +727,10 @@ def _pick_scroll_target(children, cursor_line):
 
 def _render_with_context(node: Node, ctx: RenderContext) -> str:
     if isinstance(node, Document):
-        title = str(node.meta.get("title", ""))
-        author = str(node.meta.get("author", ""))
-        category = str(node.meta.get("category", ""))
-        keywords = str(node.meta.get("keywords", ""))
+        title = html.escape(str(node.meta.get("title", "")))
+        author = html.escape(str(node.meta.get("author", "")))
+        category = html.escape(str(node.meta.get("category", "")))
+        keywords = html.escape(str(node.meta.get("keywords", "")))
 
         style = str(node.meta.get("style", "default")).strip() or "default"
 
@@ -796,13 +819,24 @@ def _render_with_context(node: Node, ctx: RenderContext) -> str:
     if isinstance(node, Table):
         header_html = ""
         rows = node.rows[:]
+        aligns = []
+
+        def align(i):
+            return aligns[i] if i < len(aligns) else ""
+
         if len(rows) >= 2 and all(re.match(r'^:?-+:?$', c.replace(" ", "")) for c in rows[1]):
             header = rows[0]
-            header_html = "<thead><tr>" + "".join(f"<th>{parse_inline(c)}</th>" for c in header) + "</tr></thead>"
+            for c in rows[1]:
+                c = c.replace(" ", "")
+                if c.endswith(":"):
+                    aligns.append(' style="text-align: center;"' if c.startswith(":") else ' style="text-align: right;"')
+                else:
+                    aligns.append("")
+            header_html = "<thead><tr>" + "".join(f"<th{align(i)}>{parse_inline(c)}</th>" for i, c in enumerate(header)) + "</tr></thead>"
             body_rows = rows[2:]
         else:
             body_rows = rows
-        body_html = "<tbody>" + "".join("<tr>" + "".join(f"<td>{parse_inline(c)}</td>" for c in r) + "</tr>" for r in body_rows) + "</tbody>"
+        body_html = "<tbody>" + "".join("<tr>" + "".join(f"<td{align(i)}>{parse_inline(c)}</td>" for i, c in enumerate(r)) + "</tr>" for r in body_rows) + "</tbody>"
         return _local_marker(node) + f"<table>{header_html}{body_html}</table>"
 
     if isinstance(node, Macro):
@@ -812,24 +846,24 @@ def _render_with_context(node: Node, ctx: RenderContext) -> str:
         return _local_marker(node) + fn(node)
 
     if isinstance(node, Marker):
-        escaped_name = html.escape(node.name)
+        label = parse_inline(node.name)
         escaped_color = html.escape(node.color.lower())
         icon = "✕" if escaped_color == "fail" else "✓"
         return _local_marker(node) + (
             f'<span class="marker marker-{escaped_color}">'
             f'<span class="marker-icon">{icon}</span> '
-            f'{escaped_name}'
+            f'{label}'
             f'</span><br>'
         )
 
     if isinstance(node, ToDo):
         checked_attr = "checked" if node.checked else ""
         completed_class = " completed" if node.checked else ""
-        escaped_name = html.escape(node.name)
+        label = parse_inline(node.name)
         return _local_marker(node) + (
             f'<label class="todo-item{completed_class}">'
             f'<input type="checkbox" class="todo-checkbox" {checked_attr}> '
-            f'{escaped_name}'
+            f'{label}'
             f'</label><br>'
         )
 

@@ -1,0 +1,26 @@
+:root {
+    --font-stack: "Georgia", "Times New Roman", serif;
+    --radius: 5px;
+}
+
+body { margin: 2.5rem auto; padding: 0 2rem; max-width: 760px; font-size: 1.08rem; line-height: 1.75; }
+p { margin: 1.2rem 0; }
+
+h1, h2, h3, h4, .title { letter-spacing: normal; }
+h1, h2, h3, h4 { margin-top: 2.2rem; }
+h1 { font-size: 2.3rem; border-bottom-width: 2px; }
+h2 { font-size: 1.8rem; }
+h3 { font-size: 1.4rem; }
+h4 { font-size: 1.15rem; }
+.title { font-size: 2.2rem; }
+
+strong { font-weight: 600; }
+sub, sup { font-size: 0.78em; }
+
+table { margin: 1.8rem 0; font-size: 0.95rem; }
+th, td { padding: 0.75rem; }
+
+.note, .def { padding: 1.1rem; margin: 1.3rem 0; }
+.box { padding: 1.1rem; margin: 1.3rem 0; border-radius: 8px; }
+
+.overline { line-height: 1.35; margin-left: -0.5px; }

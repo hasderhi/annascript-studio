@@ -2,7 +2,7 @@ from tokenizer import tokenize
 from ast_nodes import *
 import re
 
-ATTR_RE = re.compile(r'(\w+)\s*=\s*"([^"]+)"|(\w+)\s*=\s*([^\s]+)')
+ATTR_RE = re.compile(r'(\w+)\s*=\s*"([^"]*)"|(\w+)\s*=\s*([^\s]+)')
 
 def parse_attributes(attr_text: str) -> dict:
     if not attr_text:
@@ -139,9 +139,9 @@ def parse(tokens):
     meta = {}
     children = []
 
-    while i < len(tokens) and tokens[i].type == "META":
+    while i < len(tokens) and tokens[i].type in ("META", "BLANK", "COMMENT"):
         line = tokens[i].value
-        if ":" in line:
+        if tokens[i].type == "META" and ":" in line:
             k, v = line[1:].split(":", 1)
             meta[k.strip()] = v.strip()
         i += 1

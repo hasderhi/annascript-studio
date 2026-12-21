@@ -13,7 +13,7 @@ def normalize_expr(expr):
         "sqrt", "log", "log2", "log10", "exp", "abs",
         "floor", "ceil", "sign", "hypot", "degrees", "radians", "pow",
     ])
-    return re.sub(rf'(\d)({identifiers})\b', r'\1*\2', expr)
+    return re.sub(rf'(\d)({identifiers})\b', r'\1*\2', expr.replace("^", "**"))
 
 MAX_EXPR_LENGTH = 200
 

@@ -96,8 +96,6 @@ def normalize_language(lang: str | None) -> str | None:
 
 
 _TOKEN_SPEC = [
-    ("COMMENT_LINE", r"//[^\n]*|\#[^\n]*"),
-    ("COMMENT_BLOCK", r"/\*.*?\*/"),
     ("STRING", r'"""(?:\\.|[^\\])*?"""|\'\'\'(?:\\.|[^\\])*?\'\'\''
                r'|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\])*`'),
     ("FLOAT", r"\b\d+\.\d+(?:[eE][+-]?\d+)?[fFdDlL]?\b|\b\d+[eE][+-]?\d+[fFdDlL]?\b"),
@@ -111,14 +109,35 @@ _TOKEN_SPEC = [
     ("OTHER", r"."),
 ]
 
-_MASTER_RE = re.compile(
-    "|".join(f"(?P<{name}>{pattern})" for name, pattern in _TOKEN_SPEC),
-    re.DOTALL,
-)
+_HASH_COMMENT = ("COMMENT_LINE", r"\#[^\n]*")
+_SLASH_COMMENTS = [("COMMENT_LINE", r"//[^\n]*"), ("COMMENT_BLOCK", r"/\*.*?\*/")]
+_PREPROCESSOR = ("PREPROCESSOR", r"\#[ \t]*[A-Za-z]+")
+
+
+def _compile(extra):
+    return re.compile(
+        "|".join(f"(?P<{name}>{pattern})" for name, pattern in extra + _TOKEN_SPEC),
+        re.DOTALL,
+    )
+
+
+_PATTERNS = {
+    "python": _compile([_HASH_COMMENT]),
+    "c": _compile(_SLASH_COMMENTS + [_PREPROCESSOR]),
+    "cpp": _compile(_SLASH_COMMENTS + [_PREPROCESSOR]),
+    "csharp": _compile(_SLASH_COMMENTS + [_PREPROCESSOR]),
+    "javascript": _compile(_SLASH_COMMENTS),
+    "java": _compile(_SLASH_COMMENTS),
+}
+_GENERIC_PATTERN = _compile([("COMMENT_LINE", r"//[^\n]*|\#[^\n]*"), ("COMMENT_BLOCK", r"/\*.*?\*/")])
+
+_CALL_RE = re.compile(r"[ \t]*\(")
+
 
 _CLASS_FOR_KIND = {
     "COMMENT_LINE": "highlight-comment",
     "COMMENT_BLOCK": "highlight-comment",
+    "PREPROCESSOR": "highlight-keyword",
     "STRING": "highlight-string",
     "FLOAT": "highlight-number",
     "INT": "highlight-number",
@@ -132,7 +151,7 @@ def highlight_code(code: str, language: str | None) -> str:
     keywords = _KEYWORD_SETS.get(lang_key) if lang_key else None
 
     out = []
-    for m in _MASTER_RE.finditer(code):
+    for m in _PATTERNS.get(lang_key, _GENERIC_PATTERN).finditer(code):
         kind = m.lastgroup
         text = m.group()
 
@@ -143,6 +162,8 @@ def highlight_code(code: str, language: str | None) -> str:
         if kind == "IDENT":
             if keywords and text in keywords:
                 out.append(f'<span class="highlight-keyword">{html.escape(text)}</span>')
+            elif keywords and _CALL_RE.match(code, m.end()):
+                out.append(f'<span class="highlight-function">{html.escape(text)}</span>')
             else:
                 out.append(html.escape(text))
             continue

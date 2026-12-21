@@ -1,0 +1,40 @@
+@font-face {
+    font-family: "OpenDyslexicLocal";
+    src: url("fonts/OpenDyslexic-Regular.otf") format("opentype");
+    font-weight: normal;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: "OpenDyslexicLocal";
+    src: url("fonts/OpenDyslexic-Bold.otf") format("opentype");
+    font-weight: bold;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: "OpenDyslexicLocal";
+    src: url("fonts/OpenDyslexic-Italic.otf") format("opentype");
+    font-weight: normal;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: "OpenDyslexicLocal";
+    src: url("fonts/OpenDyslexic-BoldItalic.otf") format("opentype");
+    font-weight: bold;
+    font-style: italic;
+}
+
+
+:root {
+    --font-stack: "OpenDyslexic", "OpenDyslexicLocal", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body { margin: 2rem auto; max-width: 900px; line-height: 1.6; }
+
+h1, h2, h3, h4, .title { letter-spacing: normal; }
+h1, .title { font-size: 2.2rem; }
+h2 { font-size: 1.7rem; }
+
+.overline { line-height: 1.1; margin-left: -2px; }
