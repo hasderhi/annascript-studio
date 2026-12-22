@@ -296,7 +296,7 @@ Never trust a computer you can't throw out a window.
 ::
 
 ::citation
-Leitner, C. (2009). *Der Malinche-Komplex: Conquista, Genus, Genealogien.* Wilhelm Fink.
+Leitner, C. (2009). Der Malinche-Komplex: Conquista, Genus, Genealogien. Wilhelm Fink.
 ::
 
 ::def
