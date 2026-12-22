@@ -167,7 +167,7 @@ def get_latest_version(repo_owner, repo_name):
             url = f"https://api.github.com/repos/{repo_owner}/{repo_name}/releases/latest"
             response = requests.get(url, timeout=(3.05, 5), headers=headers)
             response.raise_for_status()
-            return response.json()["tag_name"]
+            return response.json()
         else:
             debug("Checking for updates is disabled, skipping...")
             return None
@@ -354,6 +354,14 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtPrintSupport import QPrinter, QPrintDialog
 from symspellpy import SymSpell, Verbosity
+
+from updater import (
+    can_self_update,
+    other_instances_running,
+    find_installer,
+    download_installer,
+    run_installer
+)
 
 splash_status("Loading compiler...")
 from compiler_api import (
@@ -560,7 +568,8 @@ else:
 update_available = False
 
 splash_status("Checking for updates...")
-LATEST_VERSION = get_latest_version(REPO_OWNER, REPO_NAME)
+LATEST_RELEASE = get_latest_version(REPO_OWNER, REPO_NAME)
+LATEST_VERSION = LATEST_RELEASE["tag_name"] if LATEST_RELEASE else None
 
 if LATEST_VERSION:
     if Version(LATEST_VERSION) > Version(CURRENT_VERSION):
@@ -3119,7 +3128,7 @@ class MainWindow(QMainWindow):
         self.open_file_from_args()
 
         if update_available:
-            self.show_update_dialog(LATEST_VERSION)
+            QTimer.singleShot(0, lambda: self.show_update_dialog(LATEST_VERSION))
 
         self.trigger_welcome()
 
@@ -3223,6 +3232,30 @@ class MainWindow(QMainWindow):
         """
         self.preview.setHtml(welcome_html)
 
+    def install_update(self):
+        url = f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/latest"
+        asset = find_installer(LATEST_RELEASE)
+
+        if not asset:
+            webbrowser.open(url)
+            return
+
+        while other_instances_running():
+            answer = QMessageBox.warning(
+                self, "Update", "Please close all other annaScript Studio windows first.",
+                QMessageBox.Retry | QMessageBox.Cancel
+            )
+            if answer != QMessageBox.Retry:
+                return
+
+        try:
+            installer = download_installer(asset, self)
+            if installer and self.close():
+                run_installer(installer)
+        except Exception as e:
+            warning(f"Update failed: {e}")
+            webbrowser.open(url)
+
     def show_update_dialog(self, LATEST_VERSION):
         info("Notifying user...")
         splash_hide()
@@ -3241,7 +3274,10 @@ class MainWindow(QMainWindow):
             msg_box.setWindowIcon(QIcon(resource_path("res/annascriptstudio.png")))
             msg_box.setWindowTitle("Update Available")
             msg_box.setText(f"A new version ({LATEST_VERSION}) is available!")
-            msg_box.setInformativeText("Would you like to go to the download page?")
+            msg_box.setInformativeText(
+                "Would you like to install it now?" if can_self_update()
+                else "Would you like to go to the download page?"
+            )
             
             msg_box.setStyleSheet("""
                 QMessageBox {
@@ -3286,14 +3322,20 @@ class MainWindow(QMainWindow):
                 }
             """)
             
-            download_button = msg_box.addButton("Download", QMessageBox.ButtonRole.AcceptRole)
+            update_button = None
+            if can_self_update():
+                update_button = msg_box.addButton("Update now", QMessageBox.ButtonRole.AcceptRole)
+            download_button = msg_box.addButton(
+                "Download manually" if update_button else "Download", QMessageBox.ButtonRole.ActionRole
+            )
             dismiss_button = msg_box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
-            msg_box.setDefaultButton(download_button)
+            msg_box.setDefaultButton(update_button or download_button)
             msg_box.exec()
 
-            if msg_box.clickedButton() == download_button:
+            if update_button and msg_box.clickedButton() == update_button:
+                self.install_update()
+            elif msg_box.clickedButton() == download_button:
                 webbrowser.open(f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/latest")
-                info("User chose to download update, opening browser and continuing with startup...")
         finally:
             splash_show()
 
@@ -3413,7 +3455,7 @@ class MainWindow(QMainWindow):
     def new_file(self):
         if getattr(sys, "frozen", False):
             # Build > relaunch exe without args
-            subprocess.Popen([sys.executable])
+            subprocess.Popen([sys.executable], env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
         else:
             # Normal Python > relaunch script with interpreter
             subprocess.Popen([sys.executable, sys.argv[0]])
