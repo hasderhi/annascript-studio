@@ -3,7 +3,7 @@
 # annaScript Studio
 
 ![Python](https://img.shields.io/badge/Python-3.13.2-blue)
-![Version](https://img.shields.io/badge/Version-1.3.3-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.3.5-brightgreen)
 ![Platform](https://img.shields.io/badge/Platforms-Windows-blue)
 ![Platform](https://img.shields.io/badge/Platforms-Linux-blue)
 ![Platform](https://img.shields.io/badge/Platforms-macOS-blue)
@@ -29,7 +29,7 @@
 *annaScript Studio* is a sophisticated editor for *annaScript* with realtime preview.
 With it, the language becomes the perfect solution for note taking, especially if you like *markdown* syntax but miss CSS features.
 
-Like mentioned above, extending or adjusting the language is easy due to the macro and theme system. All themes are defined through CSS files. In this repository, you'll find three base themes you can use out of the box, modify or use as template to create new ones.
+Like mentioned above, extending or adjusting the language is easy due to the macro and theme system. All themes are defined through CSS files. In this repository, you'll find six base themes you can use out of the box, modify or use as template to create new ones.
 
 ## Get Started
 
